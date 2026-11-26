@@ -10,10 +10,8 @@ require realpath($_SERVER['DOCUMENT_ROOT']) . '/includes/global.php';
 require realpath($_SERVER['DOCUMENT_ROOT']) . '/includes/database-class.php';
 require realpath($_SERVER['DOCUMENT_ROOT']) . '/includes/hashids.php';
 
-$npHashMethod = npHasher();
-
 $nphash = $_GET['nphash'];
-$npDecodeArray = $npHashMethod->decode($nphash);
+$npDecodeArray = npDecode($nphash);
 
 $postData = array();
 

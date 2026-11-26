@@ -19,3 +19,11 @@ function npHasher(): \Hashids\Hashids {
 	static $hasher = null;
 	return $hasher ??= new \Hashids\Hashids(HASH_NP_SALT, HASH_NP_CHAR, HASH_NP_ALPHABET);
 }
+
+/**
+ * Decode a client-supplied notepad hash. Returns [] (no match) for anything that is not a
+ * non-empty string, since Hashids 5 throws a TypeError on null/array input.
+ */
+function npDecode($hash): array {
+	return (is_string($hash) && $hash !== '') ? npHasher()->decode($hash) : array();
+}
