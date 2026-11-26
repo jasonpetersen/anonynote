@@ -57,4 +57,3 @@ $postData = array(
 bail:
 echo json_encode($postData);
 exit;
-?>

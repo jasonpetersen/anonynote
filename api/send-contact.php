@@ -77,4 +77,3 @@ if ($mail->send()) {
 bail:
 echo json_encode($postData);
 exit;
-?>

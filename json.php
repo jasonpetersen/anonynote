@@ -46,4 +46,3 @@ define("PAGETITLE", $locale["error"]["title"] . " - " . $locale["core"]["app_nam
 define("PAGEDESC", $locale["error"]["meta_desc"]);
 include realpath($_SERVER['DOCUMENT_ROOT']) . '/404.php';
 exit;
-?>

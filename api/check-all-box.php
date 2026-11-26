@@ -62,4 +62,3 @@ if (count($npDecodeArray) == 0) {
 bail:
 echo json_encode($postData);
 exit;
-?>
