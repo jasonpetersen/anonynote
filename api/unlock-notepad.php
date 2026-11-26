@@ -20,7 +20,7 @@ require realpath($_SERVER['DOCUMENT_ROOT']) . '/includes/global.php';
 require realpath($_SERVER['DOCUMENT_ROOT']) . '/includes/database-class.php';
 require realpath($_SERVER['DOCUMENT_ROOT']) . '/includes/hashids.php';
 
-$npHashMethod = new Hashids(HASH_NP_SALT, HASH_NP_CHAR, HASH_NP_ALPHABET);
+$npHashMethod = npHasher();
 
 $nphash = $jsonData['nphash'];
 $npDecodeArray = $npHashMethod->decode($nphash);
@@ -48,10 +48,8 @@ if (count($npDecodeArray) == 0) {
 		}
 		$inputPass = $jsonData['lockpass'];
 		$storedPass = $row["lockpass"];
-		$hashInfo = password_get_info($storedPass);
-		$isValid = ($hashInfo['algo'] !== 0)
-			? password_verify($inputPass, $storedPass)   // hashed (new)
-			: ($inputPass === $storedPass);              // plain text (legacy migration)
+		// Only hashed passwords are accepted; legacy plaintext values never match.
+		$isValid = is_string($inputPass) && is_string($storedPass) && password_verify($inputPass, $storedPass);
 		if (!$isValid) {
 			$postData["result"] = "incorrect";
 			goto bail;

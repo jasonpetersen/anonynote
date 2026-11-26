@@ -13,6 +13,10 @@ const charSplitter = new Intl.Segmenter();// used for accurate character countin
 const desktopWidth = 768;// number; the pixel width at which desktop screen size begins
 const noteColorCount = 9;// number; total colors in the color palette
 const npnameMaxChar = 16;// number; notepad name character limit, also applies to lock password limit -- also defined in global.php
+// escape text for safe insertion into HTML (element content or quoted attribute)
+function escapeHtml(str) {
+	return String(str ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#039;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
 const npdescMaxChar = 160;// number; notepad description character limit, also defined in global.php
 const truncateNote = 150;// number; note characters to show before hiding the rest behind a 'read more' link (on mobile only)
 const notePrefix = "note-";// string; prefix for note ids
@@ -1341,7 +1345,7 @@ function buildRecentNotepads() {
 	});
 	catalogOrdered.sort(function(a, b){return b.lastOpen - a.lastOpen}).slice(0, 10).forEach(function(c) {
 		_rn.insertAdjacentHTML('beforeend',
-			`<button type="button" class="button large full-width white" onclick="notepadIdLocal=${c.npidLocal};buildNotepad('forward');">${c.npname}</button>`
+			`<button type="button" class="button large full-width white" onclick="notepadIdLocal=${c.npidLocal};buildNotepad('forward');">${escapeHtml(c.npname)}</button>`
 		);
 	});
 	document.getElementById('recent-notepads-button').classList.remove('active');
@@ -2154,7 +2158,7 @@ function notepadRoot(ntpdstate) {
 function fillNotepadName() {
 	let npnameContent = [
 		'<div id="np-name-wrapper">',
-		`	<div id="np-name" onclick="renameNotepad('edit');">${catalog[notepadIdLocal]["npname"]}</div>`,
+		`	<div id="np-name" onclick="renameNotepad('edit');">${escapeHtml(catalog[notepadIdLocal]["npname"])}</div>`,
 		'</div>'
 	].join("\n");
 	document.getElementById('np-rename').innerHTML = npnameContent;
@@ -3132,10 +3136,10 @@ function fillNoteText(resultAction, thisId, thisNote) {
 			isCut = true;
 		}
 	}
-	let noteFull = thisNote.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#039;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+	let noteFull = escapeHtml(thisNote);
 	let noteCut;
 	if (isCut == true) {
-		noteCut = thisNote.substr(0, cutPos).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#039;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + cutStr;
+		noteCut = escapeHtml(thisNote.substr(0, cutPos)) + cutStr;
 	} else {
 		noteCut = noteFull;
 	}
@@ -3588,7 +3592,7 @@ function syncModal(syncstep, apiData) {
 				if ((n != "warning") && (apiData[n]['result'] != "success")) {
 					warningContent.push(
 						'<div class="row">',
-						`	<span class="bold"><i class="fa fa-pencil"></i>&nbsp;&nbsp;${apiData[n]["npname"]}</span>`,
+						`	<span class="bold"><i class="fa fa-pencil"></i>&nbsp;&nbsp;${escapeHtml(apiData[n]["npname"])}</span>`,
 						`	<p class="smaller" style="text-align: left;">${warnings[apiData[n]["result"]]}</p>`,
 						'</div>'
 					);

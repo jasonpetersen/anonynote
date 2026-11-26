@@ -3,7 +3,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT']) . '/includes/global.php';
 header('Content-Type: application/javascript');
 $v = APP_VERSION;
 ?>
-importScripts('https://storage.googleapis.com/workbox-cdn/releases/7.4.0/workbox-sw.js');
+importScripts('https://storage.googleapis.com/workbox-cdn/releases/7.4.1/workbox-sw.js');
 
 // Take control immediately on install, don't wait for old SW to idle
 self.addEventListener('install', function(event) {

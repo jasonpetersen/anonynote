@@ -1,1 +1,2 @@
-Deny from all
+# Block all direct web access to this directory (PHP includes it from disk).
+Require all denied

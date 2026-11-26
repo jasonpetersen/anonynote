@@ -5,7 +5,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT']) . '/includes/hashids.php';
 
 if ($_GET['np'] != "") {
 	$ntpdhash = $_GET['np'];
-	$npHashMethod = new Hashids(HASH_NP_SALT, HASH_NP_CHAR, HASH_NP_ALPHABET);
+	$npHashMethod = npHasher();
 	$ntpdid = implode($npHashMethod->decode($ntpdhash));
 	$database = new Database();
 	$database->query('SELECT * FROM notepads WHERE id = :ntpdid LIMIT 1');
