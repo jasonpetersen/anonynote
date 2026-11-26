@@ -15,7 +15,11 @@ class Database{
 		// Set options
 		$options = array(
 			PDO::ATTR_PERSISTENT	=> true,
-			PDO::ATTR_ERRMODE		=> PDO::ERRMODE_EXCEPTION
+			PDO::ATTR_ERRMODE		=> PDO::ERRMODE_EXCEPTION,
+			// Defense in depth against SQL injection: real server-side prepared statements,
+			// and never more than one SQL statement per query.
+			PDO::ATTR_EMULATE_PREPARES	=> false,
+			PDO::MYSQL_ATTR_MULTI_STATEMENTS	=> false
 		);
 		// Create a new PDO instanace
 		try{

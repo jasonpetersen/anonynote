@@ -42,16 +42,37 @@ if (count($npDecodeArray) == 0) {
 			}
 		}
 	}
-	$orderArray = $jsonData['noteorder'];
-	$orderFlat = implode(", ", $orderArray);
-	$database->query('SELECT DISTINCT npid FROM notes WHERE id IN ('.$orderFlat.')');
-	$results = $database->resultset();
-	foreach ($results as $result) {
-		if ($result["npid"] != $npid) {
+	// Every entry must be a positive integer note ID; never interpolate client input into SQL.
+	$orderArray = $jsonData['noteorder'] ?? null;
+	if (!is_array($orderArray) || count($orderArray) == 0) {
+		$postData["result"] = "matchfail";
+		goto bail;
+	}
+	$orderIds = array();
+	foreach (array_values($orderArray) as $v) {
+		$id = filter_var($v, FILTER_VALIDATE_INT, array('options' => array('min_range' => 1)));
+		if ($id === false) {
 			$postData["result"] = "matchfail";
 			goto bail;
 		}
+		$orderIds[] = $id;
 	}
+	if (count(array_unique($orderIds)) != count($orderIds)) {
+		$postData["result"] = "matchfail";
+		goto bail;
+	}
+	// All of the IDs must exist and belong to this notepad.
+	$placeholders = array();
+	foreach ($orderIds as $i => $id) $placeholders[] = ':id' . $i;
+	$database->query('SELECT COUNT(*) AS n FROM notes WHERE npid = :npid AND id IN (' . implode(', ', $placeholders) . ')');
+	$database->bind(':npid', (int)$npid);
+	foreach ($orderIds as $i => $id) $database->bind(':id' . $i, $id);
+	$match = $database->single();
+	if ((int)$match["n"] != count($orderIds)) {
+		$postData["result"] = "matchfail";
+		goto bail;
+	}
+	$orderArray = $orderIds;
 	$database->beginTransaction();
 	$database->query('UPDATE notes SET org = :org, lastedit = :lastedit WHERE id = :id');
 	foreach ($orderArray as $k => $v) {
