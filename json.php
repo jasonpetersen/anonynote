@@ -3,8 +3,8 @@ require_once realpath($_SERVER['DOCUMENT_ROOT']) . '/includes/global.php';
 require_once realpath($_SERVER['DOCUMENT_ROOT']) . '/includes/database-class.php';
 require_once realpath($_SERVER['DOCUMENT_ROOT']) . '/includes/hashids.php';
 
-if ($_GET['np'] != "") {
-	$ntpdhash = $_GET['np'];
+$ntpdhash = $_GET['np'] ?? '';
+if (is_string($ntpdhash) && $ntpdhash !== '') {
 	$npHashMethod = npHasher();
 	$ntpdid = implode($npHashMethod->decode($ntpdhash));
 	$database = new Database();
@@ -40,10 +40,9 @@ if ($_GET['np'] != "") {
 }
 
 error:
-$thisLang = ($_GET['lang'] != "") ? $_GET['lang'] : DEFAULT_LANG_CODE;
+$thisLang = requestedLang();
 loadLocale($thisLang);
 define("PAGETITLE", $locale["error"]["title"] . " - " . $locale["core"]["app_name"]);
 define("PAGEDESC", $locale["error"]["meta_desc"]);
 include realpath($_SERVER['DOCUMENT_ROOT']) . '/404.php';
 exit;
-?>

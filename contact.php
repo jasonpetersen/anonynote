@@ -1,7 +1,7 @@
 <?php
 require_once realpath($_SERVER['DOCUMENT_ROOT']) . '/includes/global.php';
 
-$thisLang = ($_GET['lang'] != "") ? $_GET['lang'] : DEFAULT_LANG_CODE;
+$thisLang = requestedLang();
 loadLocale($thisLang);
 
 define("PAGETITLE", $locale["contact"]["title"] . " - " . $locale["core"]["app_name"]);

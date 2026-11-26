@@ -1,11 +1,12 @@
 <?php
 require_once realpath($_SERVER['DOCUMENT_ROOT']) . '/includes/global.php';
 
-$thisLang = ($_GET['lang'] != "") ? $_GET['lang'] : DEFAULT_LANG_CODE;
+$thisLang = requestedLang();
 loadLocale($thisLang);
 
-define("PAGETITLE", $locale["error"]["title"] . " - " . $locale["core"]["app_name"]);
-define("PAGEDESC", $locale["error"]["meta_desc"]);
+// json.php's error path defines these before including this file
+if (!defined("PAGETITLE")) define("PAGETITLE", $locale["error"]["title"] . " - " . $locale["core"]["app_name"]);
+if (!defined("PAGEDESC")) define("PAGEDESC", $locale["error"]["meta_desc"]);
 
 header("HTTP/1.0 404 Not Found");
 ?>
