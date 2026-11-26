@@ -11,5 +11,11 @@ require_once __DIR__ . '/Hashids/Math/Gmp.php';
 require_once __DIR__ . '/Hashids/HashidsInterface.php';
 require_once __DIR__ . '/Hashids/Hashids.php';
 
-// Temporary: lets existing `new Hashids(...)` call sites resolve to the namespaced class.
-class_alias(\Hashids\Hashids::class, 'Hashids');
+/**
+ * The app's notepad hasher (notepad id <-> public hash). One shared, lazily built instance.
+ * Requires includes/global.php to be loaded first (HASH_NP_* constants).
+ */
+function npHasher(): \Hashids\Hashids {
+	static $hasher = null;
+	return $hasher ??= new \Hashids\Hashids(HASH_NP_SALT, HASH_NP_CHAR, HASH_NP_ALPHABET);
+}

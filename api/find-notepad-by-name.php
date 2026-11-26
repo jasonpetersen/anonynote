@@ -20,7 +20,7 @@ require realpath($_SERVER['DOCUMENT_ROOT']) . '/includes/global.php';
 require realpath($_SERVER['DOCUMENT_ROOT']) . '/includes/database-class.php';
 require realpath($_SERVER['DOCUMENT_ROOT']) . '/includes/hashids.php';
 
-$npHashMethod = new Hashids(HASH_NP_SALT, HASH_NP_CHAR, HASH_NP_ALPHABET);
+$npHashMethod = npHasher();
 
 $ssv = false;
 $npname = str_replace(array("\r", "\n"), '', $jsonData['npname']);
