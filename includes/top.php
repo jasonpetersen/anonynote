@@ -1,7 +1,9 @@
+<?php if (GTM_ID !== '') { ?>
 		<!-- Google Tag Manager (noscript) -->
-		<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-XXXXXXX"
+		<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=<?php echo rawurlencode(GTM_ID); ?>"
 		height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 		<!-- End Google Tag Manager (noscript) -->
+<?php } ?>
 		<button id="menu-button" type="button" aria-label="<?php echo $locale["header"]["menu"]; ?>" title="<?php echo $locale["header"]["menu"]; ?>" onclick="toggleMenu();"><i class="fa fa-bars"></i></button>
 		<div id="menu">
 			<div id="menu-options">

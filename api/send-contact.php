@@ -6,8 +6,9 @@ if (!isset($_SERVER['HTTP_X_REQUESTED_WITH']) || $_SERVER['HTTP_X_REQUESTED_WITH
 
 header('Content-Type: application/json; charset=utf-8');
 
-require '/XXX/XXX.php';
-require '/XXX/XXX.php';
+require realpath($_SERVER['DOCUMENT_ROOT']) . '/includes/config.php';
+require PACKAGES_DIR . '/vendor/autoload.php';
+require PACKAGES_DIR . '/oauth-credentials.php';
 
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\OAuth;

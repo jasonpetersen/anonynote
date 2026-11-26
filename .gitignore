@@ -4,3 +4,6 @@ misc/*
 ._.DS_Store
 **/.DS_Store
 **/._.DS_Store
+
+# Real configuration values (see includes/config.example.php)
+includes/config.php
