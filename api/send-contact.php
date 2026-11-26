@@ -45,8 +45,8 @@ $mail->isSMTP();
 $mail->Host       = 'smtp.gmail.com';
 $mail->SMTPAuth   = true;
 $mail->AuthType   = 'XOAUTH2';
-$mail->Port       = 465;
-$mail->SMTPSecure = PHPMailer::ENCRYPTION_SMTPS;
+$mail->Port       = 587;// host blocks outbound 465; 587 + STARTTLS is Gmail's other submission port
+$mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
 
 $provider = new Google([
 	'clientId'     => OAUTH_CLIENT_ID,
