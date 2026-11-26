@@ -1,8 +1,19 @@
-# Auto detect text files and perform CRLF normalization
-* text eol=lf
+# Auto-detect text files; store and check them out with LF line endings.
+# (text=auto leaves files git detects as binary untouched.)
+* text=auto eol=lf
 
-# Denote all files that are truly binary and should not be modified.
+# Truly binary files: never convert line endings, never diff/merge as text.
 *.png binary
 *.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.avif binary
+*.ico binary
 *.woff binary
 *.woff2 binary
+*.ttf binary
+*.otf binary
+*.eot binary
+*.pdf binary
+*.zip binary
