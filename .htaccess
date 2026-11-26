@@ -1,6 +1,18 @@
 ### Set 404 page
 ErrorDocument 404 /404.php
 
+### Security headers
+<IfModule mod_headers.c>
+	# Browsers only honor HSTS over HTTPS, so this is inert on local http:// development.
+	Header always set Strict-Transport-Security "max-age=31536000"
+	Header always set X-Content-Type-Options "nosniff"
+	Header always set X-Frame-Options "SAMEORIGIN"
+	Header always set Referrer-Policy "strict-origin-when-cross-origin"
+	Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+	Header always unset X-Powered-By
+	Header unset X-Powered-By
+</IfModule>
+
 ### Mod rewrite rules
 <IfModule mod_rewrite.c>
 
