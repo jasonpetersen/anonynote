@@ -3,7 +3,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT']) . '/includes/global.php';
 require_once realpath($_SERVER['DOCUMENT_ROOT']) . '/includes/database-class.php';
 require_once realpath($_SERVER['DOCUMENT_ROOT']) . '/includes/hashids.php';
 
-$thisLang = !empty($_GET['lang']) ? $_GET['lang'] : (!empty($_COOKIE['lang']) ? $_COOKIE['lang'] : DEFAULT_LANG_CODE);
+$thisLang = requestedLang(true);
 loadLocale($thisLang);
 
 define("PAGETITLE", $locale["core"]["app_name"] . " - " . $locale["app"]["tagline"]);

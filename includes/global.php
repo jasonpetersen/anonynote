@@ -24,6 +24,14 @@ define("NPNAME_MAX_CHAR", 16);
 define("NPDESC_MAX_CHAR", 160);
 
 define("DEFAULT_LANG_CODE", "en-US");
+
+// Language code requested via ?lang= (and, with $allowCookie, the lang cookie), else the default.
+// Non-string input (e.g. ?lang[]=x) is ignored; loadLocale() validates the code itself.
+function requestedLang($allowCookie = false) {
+	$lang = $_GET['lang'] ?? '';
+	if ((!is_string($lang) || $lang === '') && $allowCookie) $lang = $_COOKIE['lang'] ?? '';
+	return (is_string($lang) && $lang !== '') ? $lang : DEFAULT_LANG_CODE;
+}
 $_availableLangs = [];
 foreach (glob(realpath($_SERVER['DOCUMENT_ROOT']) . '/locales/*.json') as $file) {
 	$_json = json_decode(file_get_contents($file), true);
