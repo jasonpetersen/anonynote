@@ -66,7 +66,7 @@ foreach ($jsonData['oosNotes'] as $nplid => $v) {
 		}
 	} else {
 		// ### EXISTING NOTEPAD
-		$npDecodeArray = $npHashMethod->decode($nphash);
+		$npDecodeArray = npDecode($nphash);
 		if (count($npDecodeArray) == 0) {
 			$postData[$nplid]["result"] = "hashfail";
 			$postData["warning"] = true;
