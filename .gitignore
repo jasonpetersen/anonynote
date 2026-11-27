@@ -7,3 +7,8 @@ misc/*
 
 # Real configuration values (see includes/config.example.php)
 includes/config.php
+
+# Cloudflare Worker tooling
+node_modules/
+.wrangler/
+.dev.vars*

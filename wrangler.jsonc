@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "anonynote",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-27",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "anonynote",
+      // placeholder until the real database is created on Cloudflare (needs `wrangler login`)
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ]
+}
