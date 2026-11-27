@@ -3234,6 +3234,16 @@ function modalToggle(op) {
 			}
 			requestAnimationFrame(() => {
 				document.getElementById('modal').classList.add('display');
+				// Animate with the Web Animations API, not a CSS transition: on a notepad page, iOS Safari
+				// skips the CSS transition outright (style jumps from start to end state in one frame).
+				// An explicit animation always runs and is still compositor-accelerated.
+				let _mw = document.getElementById('modal-window');
+				if (typeof _mw.animate === 'function') {
+					_mw.animate([
+						{ opacity: 0, transform: 'translateZ(0) translateY(30vh)' },
+						{ opacity: 1, transform: 'translateZ(0) translateY(0)' }
+					], { duration: speed, easing: 'ease-out' });
+				}
 			});
 			break;
 		case "off":
