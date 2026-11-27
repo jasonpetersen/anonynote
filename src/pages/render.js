@@ -1,0 +1,79 @@
+// Page rendering: the old PHP pages, as templates (src/pages/html/*.html, converted from the PHP files) filled in with
+// the visitor's language strings, the request URL and the app version. Values are inserted raw, as the PHP echoed them;
+// they all come from our own locale files and config, never from the request (except the URL, which is escaped).
+import { APP_VERSION } from "../version.js";
+import headHtml from "./html/head.html";
+import topHtml from "./html/top.html";
+import bottomHtml from "./html/bottom.html";
+import gtmHeadHtml from "./html/gtm-head.html";
+import gtmBodyHtml from "./html/gtm-body.html";
+import logoSvg from "../../public/img/logo-homepage.svg";
+import elGR from "../../public/locales/el-GR.json";
+import enUS from "../../public/locales/en-US.json";
+import esMX from "../../public/locales/es-MX.json";
+import hiIN from "../../public/locales/hi-IN.json";
+import itIT from "../../public/locales/it-IT.json";
+import jaJP from "../../public/locales/ja-JP.json";
+import ptBR from "../../public/locales/pt-BR.json";
+import zhCN from "../../public/locales/zh-CN.json";
+
+const DEFAULT_LANG_CODE = "en-US";
+// Same order as the PHP's glob() over locales/*.json (alphabetical by file name).
+const LOCALES = Object.fromEntries([elGR, enUS, esMX, hiIN, itIT, jaJP, ptBR, zhCN].map((l) => [l.core.lang_code, l]));
+export const AVAILABLE_LANGS = Object.fromEntries(Object.values(LOCALES).map((l) => [l.core.lang_code, l.core.lang]));
+
+// requestedLang($allowCookie): ?lang=, then (index page only) the lang cookie, else the default; unknown codes fall back.
+export function localeFor(request, allowCookie = false) {
+	const url = new URL(request.url);
+	let code = url.searchParams.get("lang") || "";
+	if (!code && allowCookie) {
+		const m = /(?:^|;\s*)lang=([^;]*)/.exec(request.headers.get("Cookie") || "");
+		code = m ? decodeURIComponent(m[1]) : "";
+	}
+	return LOCALES[code] || LOCALES[DEFAULT_LANG_CODE];
+}
+
+// htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
+export function escapeHtml(s) {
+	return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+}
+
+// json_encode() with PHP's defaults: non-ASCII characters and "/" escaped (\u00f1, \/), so output matches the PHP's.
+function phpJsonEncode(value) {
+	return JSON.stringify(value)
+		.replace(/\//g, "\\/")
+		.replace(/[\u007f-\uffff]/g, (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+}
+
+function fill(template, vars, locale) {
+	return template.replace(/\{\{(t:)?([a-z_.]+)\}\}/g, (whole, isText, key) => {
+		if (isText) {
+			const [section, item] = key.split(".");
+			const value = locale[section] && locale[section][item];
+			if (value === undefined) throw new Error(`missing locale string ${key}`);
+			return value;
+		}
+		if (!(key in vars)) throw new Error(`template variable ${key} not provided`);
+		return vars[key];
+	});
+}
+
+// Renders a full page template, including the shared head/top/bottom parts, for this request.
+export function renderPage(template, { request, env, locale, title, desc }) {
+	const url = new URL(request.url);
+	const gtmId = env.GTM_ID || "";
+	const vars = {
+		title,
+		desc,
+		url: escapeHtml(url.origin + url.pathname + url.search),
+		origin: url.origin,
+		v: APP_VERSION,
+		langs_json: phpJsonEncode(AVAILABLE_LANGS),
+		logo_svg: logoSvg,
+	};
+	const part = (html, gtmHtml) => fill(html, {
+		...vars,
+		gtm: gtmId ? fill(gtmHtml, { gtm_id_json: JSON.stringify(gtmId).replace(/</g, "\\u003C").replace(/>/g, "\\u003E"), gtm_id_url: encodeURIComponent(gtmId) }, locale) : "",
+	}, locale);
+	return fill(template, { ...vars, head: part(headHtml, gtmHeadHtml), top: part(topHtml, gtmBodyHtml), bottom: part(bottomHtml, "") }, locale);
+}

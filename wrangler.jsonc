@@ -3,6 +3,15 @@
   "name": "anonynote",
   "main": "src/index.js",
   "compatibility_date": "2026-11-27",
+  // Static files are served straight from public/ (not counted as Worker requests); unmatched paths run the Worker.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
+  // Import the inlined homepage logo as text.
+  "rules": [{ "type": "Text", "globs": ["**/*.svg"], "fallthrough": true }],
   "d1_databases": [
     {
       "binding": "DB",
