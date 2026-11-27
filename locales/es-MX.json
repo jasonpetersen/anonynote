@@ -42,7 +42,6 @@
 	"notepad": {
 		"home": "Inicio",
 		"refresh": "Actualizar",
-		"lock": "Activar/desactivar bloqueo",
 		"api": "API",
 		"sort": "Ordenar",
 		"sort_az": "De A a Z",
@@ -123,28 +122,9 @@
 				"override": "Sincronizar de todas formas",
 				"npnamefail": "Este bloc de notas no puede crearse porque el nombre ya existe. Si continúas, el bloc de notas completo se descartará. Cancela e intenta con otro nombre.",
 				"nprenamefail": "Este bloc de notas no puede renombrarse porque ya existe otro con ese nombre. Si continúas, se conservará el nombre anterior. Puedes cancelar e intentar con otro nombre.",
-				"lockfail": "Este bloc de notas está bloqueado. No se permiten cambios. Si continúas, todos tus cambios se perderán.",
 				"hashfail": "Se produjo un error crítico. Contáctanos si el problema persiste. Si continúas, todos tus cambios en este bloc de notas se perderán.",
 				"findfail": "Este bloc de notas ya no existe. Si continúas, todos tus cambios se perderán."
 			}
-		},
-		"lock": {
-			"prompt": "Para bloquear este bloc de notas, ingresa una contraseña",
-			"prompt_detail": "Un bloc de notas bloqueado sigue siendo visible, pero no puede editarse",
-			"password_detail": "Distingue mayúsculas/minúsculas, se aceptan todos los caracteres, máx. 16",
-			"password_placeholder": "Ingresa la contraseña",
-			"reenter_placeholder": "Vuelve a ingresar la contraseña",
-			"mismatch": "Las contraseñas no coinciden",
-			"success": "¡Este bloc de notas ahora está bloqueado!",
-			"success_detail": "Puedes desbloquearlo en cualquier momento con tu contraseña. Los blocs de notas se desbloquean automáticamente después de 30 días.",
-			"locked_already": "Este bloc de notas ya está bloqueado. Recarga la página."
-		},
-		"unlock": {
-			"prompt": "Ingresa la contraseña que usaste para bloquear este bloc de notas",
-			"prompt_detail": "Recuerda que todos los blocs de notas se desbloquean automáticamente después de 30 días",
-			"incorrect": "Contraseña incorrecta",
-			"success": "¡Este bloc de notas ahora está desbloqueado!",
-			"not_locked": "Este bloc de notas no está bloqueado. Recarga la página."
 		},
 		"error": {
 			"retry": "Por favor, intenta de nuevo.",
@@ -154,8 +134,7 @@
 			"http_code_408": "Error de conexión. Tiempo de espera agotado.",
 			"http_code_500": "Error de conexión o consulta a la base de datos.",
 			"catchall": "Algo salió mal.",
-			"critical": "Error del sistema. Contáctanos si el problema persiste.",
-			"locked": "Este bloc de notas está bloqueado. Recarga la página."
+			"critical": "Error del sistema. Contáctanos si el problema persiste."
 		}
 	},
 	"edit": {

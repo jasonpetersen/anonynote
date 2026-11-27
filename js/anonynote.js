@@ -12,7 +12,7 @@ const funcThrottle = 3000;// milliseconds; certain functions are throttled so as
 const charSplitter = new Intl.Segmenter();// used for accurate character counting, correctly handling emojis and multi-byte characters
 const desktopWidth = 768;// number; the pixel width at which desktop screen size begins
 const noteColorCount = 9;// number; total colors in the color palette
-const npnameMaxChar = 16;// number; notepad name character limit, also applies to lock password limit -- also defined in global.php
+const npnameMaxChar = 16;// number; notepad name character limit -- also defined in global.php
 // escape text for safe insertion into HTML (element content or quoted attribute)
 function escapeHtml(str) {
 	return String(str ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#039;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -1411,7 +1411,7 @@ function returnToNotepad(scrPos, elem) {
 }
 
 function buildNotepad(arg, scrPos, elem) {
-	let lockStatus = false, hasNotes = false, allNotes = "";
+	let hasNotes = false, allNotes = "";
 	if ([0, 3].includes(offlineState) && (typeof catalog[notepadIdLocal]["nphash"] !== 'undefined')) {// if online and notepad hash is defined, MySQL query
 		apiFetch({
 			type: "GET",
@@ -1437,7 +1437,6 @@ function buildNotepad(arg, scrPos, elem) {
 					catalog[notepadIdLocal]["lastEdit"] = postData["lastEdit"];
 					idbCatalogUpdate();
 				}
-				if (postData["lockstatus"] == true) lockStatus = true;
 				if (postData["size"] != 0) {// if there are any notes, parse through them
 					hasNotes = true;
 					let thisTarget;
@@ -1454,7 +1453,7 @@ function buildNotepad(arg, scrPos, elem) {
 				} else {
 					idbNotepadRefresh();// give it no parameter so that it will simply create an empty OS or clear an existing one
 				}
-				buildNotepadRender(arg, scrPos, elem, lockStatus, hasNotes, allNotes);
+				buildNotepadRender(arg, scrPos, elem, hasNotes, allNotes);
 			}
 		});
 	} else {// if offline, pull from IDB catalog
@@ -1474,11 +1473,11 @@ function buildNotepad(arg, scrPos, elem) {
 				}
 			}
 		}
-		buildNotepadRender(arg, scrPos, elem, lockStatus, hasNotes, allNotes);
+		buildNotepadRender(arg, scrPos, elem, hasNotes, allNotes);
 	}
 }
 
-function buildNotepadRender(arg, scrPos, elem, lockStatus, hasNotes, allNotes) {
+function buildNotepadRender(arg, scrPos, elem, hasNotes, allNotes) {
 	statusIndicator("success");
 	let previousScroll;
 	if (arg == "refresh") previousScroll = window.scrollY;
@@ -1490,7 +1489,6 @@ function buildNotepadRender(arg, scrPos, elem, lockStatus, hasNotes, allNotes) {
 	let notepadTop = [
 		'<div id="notepad-top">',
 		'	<div id="np-top-row">',
-		`		<div id="lock-button-wrapper"><button id="lock-button" type="button" class="button circle" aria-label="${locale.notepad.lock}" title="${locale.notepad.lock}"><i class="fa fa-unlock"></i></button></div>`,
 		'		<div id="np-rename" class="h1"></div>',
 		'	</div>',
 		'	<div id="np-desc"></div>',
@@ -1548,14 +1546,6 @@ function buildNotepadRender(arg, scrPos, elem, lockStatus, hasNotes, allNotes) {
 	_qai.addEventListener('focusout', function() {
 		quickAddFocusOut = setTimeout(function() { stickyButtonsToggle("show"); quickAddFocusOut = void 0; }, 100);
 	});
-	// lock the notepad if specified in database
-	if (lockStatus) {
-		lockToggle("lock");
-	} else {
-		document.getElementById('notepad').removeAttribute('data-lock-status');// clear any stale lock state left by a previously visited locked notepad
-		document.getElementById('sticky-add').style.display = '';// same -- sticky-add lives outside #notepad so isn't cleared by innerHTML reset
-		document.getElementById('lock-button').onclick = function() { lockModal(); };
-	}
 	// check for presence of notes and build accordingly
 	if (!hasNotes) {
 		// no notes = no notepad
@@ -1698,11 +1688,6 @@ function renameNotepad(action) {
 								fillNotepadName();
 								errorModal("manual", locale.modal.error.critical);
 								break;
-							case "lockfail":
-								document.getElementById('np-rename-input').value = formerName;
-								fillNotepadName();
-								errorModal("manual", locale.modal.error.locked);
-								break;
 							case "actionfail":
 								userControl("open");
 								statusIndicator("error");
@@ -1784,9 +1769,6 @@ function changeNotepadDesc() {
 					case "hashfail":
 						errorModal("manual", locale.modal.error.critical);
 						break;
-					case "lockfail":
-						errorModal("manual", locale.modal.error.locked);
-						break;
 					default:
 						statusIndicator("success");
 						if (postData.ssv == true) {
@@ -1802,308 +1784,6 @@ function changeNotepadDesc() {
 		});
 	} else {// if offline
 		npCommitHandler("offline", wasSynced, undefined);
-	}
-}
-
-// lock the notepad
-function lockNotepad(whatpass) {
-	if (typeof whatpass === 'undefined') return;
-	apiFetch({
-		type: "POST",
-		url: "/api/lock-notepad",
-		data: JSON.stringify({
-			nphash: catalog[notepadIdLocal]["nphash"],
-			lockpass: whatpass
-		}),
-		beforeSend: function() {
-			userControl("lock");
-			statusIndicator("process");
-		},
-		success: function(postData) {
-			switch (postData["result"]) {
-				case "is-empty":
-					errorModal();
-					break;
-				case "hashfail":
-					errorModal("manual", locale.modal.error.critical);
-					break;
-				case "lockfail":
-					errorModal("manual", locale.modal.lock.locked_already);
-					break;
-				case "ssvfail":
-					errorModal("manual", locale.modal.error.catchall);
-					break;
-				default:
-					userControl("open");
-					statusIndicator("success");
-					lockModal("success");
-					break;
-			}
-		}
-	});
-}
-
-// unlock the notepad
-function unlockNotepad(whichpass) {
-	if (typeof whichpass === 'undefined') return;
-	apiFetch({
-		type: "POST",
-		url: "/api/unlock-notepad",
-		data: JSON.stringify({
-			nphash: catalog[notepadIdLocal]["nphash"],
-			lockpass: whichpass
-		}),
-		beforeSend: function() {
-			userControl("lock");
-			statusIndicator("process");
-		},
-		success: function(postData) {
-			switch (postData["result"]) {
-				case "is-empty":
-					errorModal();
-					break;
-				case "hashfail":
-					errorModal("manual", locale.modal.error.critical);
-					break;
-				case "lockfail":
-					errorModal("manual", locale.modal.unlock.not_locked);
-					break;
-				case "incorrect":
-					userControl("open");
-					statusIndicator("error");
-					unlockModal("incorrect");
-					break;
-				default:
-					userControl("open");
-					statusIndicator("success");
-					unlockModal("success");
-					break;
-			}
-		}
-	});
-}
-
-// display lock modal
-let password1, password2;
-function lockModal(lockstep) {
-	let modalContent;
-	switch (lockstep) {
-		case "validate1":
-			if (document.getElementById('lock-password-input-1').value != "") {
-				password1 = document.getElementById('lock-password-input-1').value;
-				lockModal("prompt2");
-			}
-			break;
-		case "validate2":
-			if (document.getElementById('lock-password-input-2').value != "") {
-				password2 = document.getElementById('lock-password-input-2').value;
-				if (password1 == password2) {
-					lockNotepad(password2);
-				} else {
-					lockModal("mismatch");
-				}
-			}
-			break;
-		case "success":
-			lockToggle("lock");
-			modalContent = [
-				`<i id="modal-close" class="fa fa-times" title="${locale.general.close}" onclick="modalToggle('off');"></i>`,
-				'<div class="row modal-window-wrapper-top">',
-				`	<p>${locale.modal.lock.success}</p>`,
-				`	<p class="smaller ital">${locale.modal.lock.success_detail}</p>`,
-				'</div>',
-				'<div class="row modal-window-wrapper-bottom">',
-				`	<button type="button" class="button large" aria-label="${locale.general.close}" onclick="modalToggle('off');">${locale.general.close}</button>`,
-				'</div>'
-			].join("\n");
-			document.getElementById('modal-window').innerHTML = modalContent;
-			break;
-		case "mismatch":
-			modalContent = [
-				`<i id="modal-close" class="fa fa-times" title="${locale.general.close}" onclick="modalToggle('off');"></i>`,
-				'<div class="row modal-window-wrapper-top">',
-				`	<p>${locale.modal.lock.mismatch}</p>`,
-				'</div>',
-				'<div class="row modal-window-wrapper-bottom">',
-				`	<button type="button" class="button color cyan large" aria-label="${locale.general.retry}" onclick="lockModal('prompt1');">${locale.general.retry}</button>`,
-				`	<button type="button" class="button large" aria-label="${locale.general.close}" onclick="modalToggle('off');">${locale.general.close}</button>`,
-				'</div>'
-			].join("\n");
-			document.getElementById('modal-window').innerHTML = modalContent;
-			break;
-		case "prompt2":
-			modalContent = [
-				`<i id="modal-close" class="fa fa-times" title="${locale.general.close}" onclick="modalToggle('off');"></i>`,
-				'<div class="row modal-window-wrapper-top"><form>',
-				`	<input id="lock-password-input-2" type="password" aria-label="${locale.modal.lock.reenter_placeholder}" placeholder="${locale.modal.lock.reenter_placeholder}" onkeydown="return event.key!=='Enter';" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>`,
-				'	<div class="spacer20"></div>',
-				'	<div class="modal-window-wrapper-bottom">',
-				`		<button type="button" class="button color red large" aria-label="${locale.general.back}" onclick="lockModal('prompt1');">${locale.general.back}</button>`,
-				`		<button type="submit" class="button color green large next" aria-label="${locale.general.next}" onclick="lockModal('validate2');">${locale.general.next}</button>`,
-				`		<button type="button" class="button large" aria-label="${locale.general.cancel}" onclick="modalToggle('off');">${locale.general.cancel}</button>`,
-				'	</div>',
-				'</form></div>'
-			].join("\n");
-			document.getElementById('modal-window').innerHTML = modalContent;
-			let _mwNext2 = document.querySelector('#modal-window .next');
-			_mwNext2.classList.add('disabled');
-			let _lpi2 = document.getElementById('lock-password-input-2');
-			_lpi2.classList.add('invalid');
-			_lpi2.addEventListener('input', function() {
-				if (this.value == "") {
-					if (!this.classList.contains('invalid')) { this.classList.add('invalid'); _mwNext2.classList.add('disabled'); }
-				} else {
-					if ([...charSplitter.segment(this.value)].length >= npnameMaxChar) { this.value = [...charSplitter.segment(this.value)].slice(0, npnameMaxChar).map(function(s){return s.segment;}).join(''); }
-					if (this.classList.contains('invalid')) { this.classList.remove('invalid'); _mwNext2.classList.remove('disabled'); }
-				}
-			});
-			_lpi2.addEventListener('keyup', function(e) {
-				if ((e.key === "Enter") && (!this.classList.contains('invalid'))) {
-					if (document.activeElement) document.activeElement.blur();
-					_mwNext2.click();
-				}
-			});
-			_lpi2.value = ''; _lpi2.focus();
-			break;
-		case "prompt1":
-		default:
-			modalContent = [
-				`<i id="modal-close" class="fa fa-times" title="${locale.general.close}" onclick="modalToggle('off');"></i>`,
-				'<div class="row modal-window-wrapper-top"><form>',
-				`	<p class="bold">${locale.modal.lock.prompt}</p>`,
-				`	<p>${locale.modal.lock.prompt_detail}</p>`,
-				`	<input id="lock-password-input-1" type="password" aria-label="${locale.modal.lock.password_placeholder}" placeholder="${locale.modal.lock.password_placeholder}" onkeydown="return event.key!=='Enter';" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>`,
-				`	<p class="smaller ital">${locale.modal.lock.password_detail}</p>`,
-				'	<div class="modal-window-wrapper-bottom">',
-				`		<button type="submit" class="button color green large next" aria-label="${locale.general.next}" onclick="lockModal('validate1');">${locale.general.next}</button>`,
-				`		<button type="button" class="button large" aria-label="${locale.general.cancel}" onclick="modalToggle('off');">${locale.general.cancel}</button>`,
-				'	</div>',
-				'</form></div>'
-			].join("\n");
-			document.getElementById('modal-window').innerHTML = modalContent;
-			let _mwNext1 = document.querySelector('#modal-window .next');
-			_mwNext1.classList.add('disabled');
-			let _lpi1 = document.getElementById('lock-password-input-1');
-			_lpi1.classList.add('invalid');
-			_lpi1.addEventListener('input', function() {
-				if (this.value == "") {
-					if (!this.classList.contains('invalid')) { this.classList.add('invalid'); _mwNext1.classList.add('disabled'); }
-				} else {
-					if ([...charSplitter.segment(this.value)].length >= npnameMaxChar) { this.value = [...charSplitter.segment(this.value)].slice(0, npnameMaxChar).map(function(s){return s.segment;}).join(''); }
-					if (this.classList.contains('invalid')) { this.classList.remove('invalid'); _mwNext1.classList.remove('disabled'); }
-				}
-			});
-			_lpi1.addEventListener('keyup', function(e) {
-				if ((e.key === "Enter") && (!this.classList.contains('invalid'))) {
-					if (document.activeElement) document.activeElement.blur();
-					_mwNext1.click();
-				}
-			});
-			if (typeof lockstep === 'undefined') modalToggle("on");
-			_lpi1.value = ''; _lpi1.focus();
-			break;
-	}
-}
-
-// display unlock modal
-function unlockModal(unlockstep) {
-	let modalContent;
-	switch (unlockstep) {
-		case "validate":
-			let _upiVal = document.getElementById('unlock-password-input');
-			if (_upiVal && _upiVal.value != "") {
-				unlockNotepad(_upiVal.value);
-			}
-			break;
-		case "success":
-			lockToggle("unlock");
-			modalContent = [
-				`<i id="modal-close" class="fa fa-times" title="${locale.general.close}" onclick="modalToggle('off');"></i>`,
-				'<div class="row modal-window-wrapper-top">',
-				`	<p>${locale.modal.unlock.success}</p>`,
-				'</div>',
-				'<div class="row modal-window-wrapper-bottom">',
-				`	<button type="button" class="button large" aria-label="${locale.general.close}" onclick="modalToggle('off');">${locale.general.close}</button>`,
-				'</div>'
-			].join("\n");
-			document.getElementById('modal-window').innerHTML = modalContent;
-			break;
-		case "incorrect":
-			modalContent = [
-				`<i id="modal-close" class="fa fa-times" title="${locale.general.close}" onclick="modalToggle('off');"></i>`,
-				'<div class="row modal-window-wrapper-top">',
-				`	<p>${locale.modal.unlock.incorrect}</p>`,
-				'</div>',
-				'<div class="row modal-window-wrapper-bottom">',
-				`	<button type="button" class="button color cyan large" aria-label="${locale.general.retry}" onclick="unlockModal('prompt');">${locale.general.retry}</button>`,
-				`	<button type="button" class="button large" aria-label="${locale.general.close}" onclick="modalToggle('off');">${locale.general.close}</button>`,
-				'</div>'
-			].join("\n");
-			document.getElementById('modal-window').innerHTML = modalContent;
-			break;
-		case "prompt":
-		default:
-			modalContent = [
-				`<i id="modal-close" class="fa fa-times" title="${locale.general.close}" onclick="modalToggle('off');"></i>`,
-				'<div class="row modal-window-wrapper-top"><form>',
-				`	<p>${locale.modal.unlock.prompt}</p>`,
-				`	<input id="unlock-password-input" type="password" aria-label="${locale.modal.lock.password_placeholder}" placeholder="${locale.modal.lock.password_placeholder}" onkeydown="return event.key!=='Enter';" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>`,
-				`	<p class="smaller ital">${locale.modal.unlock.prompt_detail}</p>`,
-				'	<div class="modal-window-wrapper-bottom">',
-				`		<button type="submit" class="button color green large next" aria-label="${locale.general.next}" onclick="unlockModal('validate');">${locale.general.next}</button>`,
-				`		<button type="button" class="button large" aria-label="${locale.general.cancel}" onclick="modalToggle('off');">${locale.general.cancel}</button>`,
-				'	</div>',
-				'</form></div>'
-			].join("\n");
-			document.getElementById('modal-window').innerHTML = modalContent;
-			let _mwNextU = document.querySelector('#modal-window .next');
-			_mwNextU.classList.add('disabled');
-			let _upi = document.getElementById('unlock-password-input');
-			_upi.classList.add('invalid');
-			_upi.addEventListener('input', function() {
-				if (this.value == "") {
-					if (!this.classList.contains('invalid')) { this.classList.add('invalid'); _mwNextU.classList.add('disabled'); }
-				} else {
-					if ([...charSplitter.segment(this.value)].length >= npnameMaxChar) { this.value = [...charSplitter.segment(this.value)].slice(0, npnameMaxChar).map(function(s){return s.segment;}).join(''); }
-					if (this.classList.contains('invalid')) { this.classList.remove('invalid'); _mwNextU.classList.remove('disabled'); }
-				}
-			});
-			_upi.addEventListener('keyup', function(e) {
-				if ((e.key === "Enter") && (!this.classList.contains('invalid'))) {
-					if (document.activeElement) document.activeElement.blur();
-					_mwNextU.click();
-				}
-			});
-			if (typeof unlockstep === 'undefined') modalToggle("on");
-			_upi.value = ''; _upi.focus();
-			break;
-	}
-}
-
-// lock or unlock the display of the notepad
-function lockToggle(lockstate) {
-	switch (lockstate) {
-		case "lock":
-			document.getElementById('notepad').setAttribute('data-lock-status', 'locked');
-			let _npName = document.getElementById('np-name');
-			if (_npName) _npName.onclick = null;
-			document.getElementById('np-desc-textarea').readOnly = true;
-			if (document.getElementById('np-desc-textarea').value == "") document.getElementById('np-desc').classList.add('hidden');
-			document.getElementById('sticky-add').style.display = 'none';
-			let _lbFa = document.querySelector('#lock-button .fa');
-			_lbFa.classList.remove('fa-unlock'); _lbFa.classList.add('fa-lock');
-			document.getElementById('lock-button').onclick = function() { unlockModal(); };
-			break;
-		case "unlock":
-			document.getElementById('notepad').removeAttribute('data-lock-status');
-			fillNotepadName();
-			document.getElementById('np-desc-textarea').readOnly = false;
-			if (document.getElementById('np-desc').classList.contains('hidden')) document.getElementById('np-desc').classList.remove('hidden');
-			document.getElementById('sticky-add').style.display = '';
-			let _lbFa2 = document.querySelector('#lock-button .fa');
-			_lbFa2.classList.remove('fa-lock'); _lbFa2.classList.add('fa-unlock');
-			document.getElementById('lock-button').onclick = function() { lockModal(); };
-			break;
 	}
 }
 
@@ -2398,9 +2078,6 @@ function saveNote() {
 					case "matchfail":
 						errorModal("manual", locale.modal.error.critical);
 						break;
-					case "lockfail":
-						errorModal("manual", locale.modal.error.locked);
-						break;
 					default:
 						statusIndicator("success");
 						if (postData.ssv == true) {
@@ -2488,9 +2165,6 @@ function quickAdd() {
 					case "hashfail":
 						errorModal("manual", locale.modal.error.critical);
 						break;
-					case "lockfail":
-						errorModal("manual", locale.modal.error.locked);
-						break;
 					default:
 						statusIndicator("success");
 						if (postData.ssv == true) {
@@ -2550,9 +2224,6 @@ function deleteNote(domID) {
 					case "matchfail":
 						errorModal("manual", locale.modal.error.critical);
 						break;
-					case "lockfail":
-						errorModal("manual", locale.modal.error.locked);
-						break;
 					default:
 						statusIndicator("success");
 						noteCommitHandler("resolve", thisLocalId, wasSynced, tsAction, "delete");
@@ -2607,9 +2278,6 @@ function deleteNoteOnEdit() {
 					case "matchfail":
 						errorModal("manual", locale.modal.error.critical);
 						break;
-					case "lockfail":
-						errorModal("manual", locale.modal.error.locked);
-						break;
 					default:
 						statusIndicator("success");
 						noteCommitHandler("resolve", thisLocalId, wasSynced, tsAction, "delete");
@@ -2659,9 +2327,6 @@ function deleteAllNotes() {
 				switch (postData["result"]) {
 					case "hashfail":
 						errorModal("manual", locale.modal.error.critical);
-						break;
-					case "lockfail":
-						errorModal("manual", locale.modal.error.locked);
 						break;
 					default:
 						statusIndicator("success");
@@ -2745,9 +2410,6 @@ function reorderEntry() {
 					case "hashfail":
 					case "matchfail":
 						errorModal("manual", locale.modal.error.critical);
-						break;
-					case "lockfail":
-						errorModal("manual", locale.modal.error.locked);
 						break;
 					default:
 						statusIndicator("success");
@@ -2928,9 +2590,6 @@ function changeColor(domID, colorId) {
 					case "matchfail":
 						errorModal("manual", locale.modal.error.critical);
 						break;
-					case "lockfail":
-						errorModal("manual", locale.modal.error.locked);
-						break;
 					default:
 						statusIndicator("success");
 						if (postData.ssv == true) {
@@ -2980,9 +2639,6 @@ function changeAllColors(colorId) {
 				switch (postData["result"]) {
 					case "hashfail":
 						errorModal("manual", locale.modal.error.critical);
-						break;
-					case "lockfail":
-						errorModal("manual", locale.modal.error.locked);
 						break;
 					default:
 						statusIndicator("success");
@@ -3037,9 +2693,6 @@ function checkBox(domID) {
 					case "hashfail":
 					case "matchfail":
 						errorModal("manual", locale.modal.error.critical);
-						break;
-					case "lockfail":
-						errorModal("manual", locale.modal.error.locked);
 						break;
 					default:
 						statusIndicator("success");
@@ -3099,9 +2752,6 @@ function checkAllBox() {
 				switch (postData["result"]) {
 					case "hashfail":
 						errorModal("manual", locale.modal.error.critical);
-						break;
-					case "lockfail":
-						errorModal("manual", locale.modal.error.locked);
 						break;
 					default:
 						statusIndicator("success");
@@ -3583,7 +3233,6 @@ function syncModal(syncstep, apiData) {
 			let warnings = {
 				"npnamefail": locale.modal.sync.error.npnamefail,
 				"nprenamefail": locale.modal.sync.error.nprenamefail,
-				"lockfail": locale.modal.sync.error.lockfail,
 				"hashfail": locale.modal.sync.error.hashfail,
 				"findfail": locale.modal.sync.error.findfail
 			};

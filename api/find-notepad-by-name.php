@@ -39,7 +39,7 @@ if ($database->rowCount() == 1) {
 } else {
 	$lastEdit = time();
 	$lastEditFormatted = date('Y-m-d H:i:s', $lastEdit);
-	$database->query('INSERT INTO notepads (id, npname, npdesc, lockdate, lockpass, lastedit) VALUES (NULL, :padname, NULL, NULL, NULL, :lastedit)');
+	$database->query('INSERT INTO notepads (id, npname, npdesc, lastedit) VALUES (NULL, :padname, NULL, :lastedit)');
 	$database->bind(':padname', $npname);
 	$database->bind(':lastedit', $lastEditFormatted);
 	$database->execute();

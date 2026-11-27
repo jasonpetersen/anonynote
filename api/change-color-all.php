@@ -27,19 +27,6 @@ if (count($npDecodeArray) == 0) {
 } else {
 	$npid = implode($npDecodeArray);
 	$database = new Database();
-	$database->query('SELECT * FROM notepads WHERE id = :npid');
-	$database->bind(':npid', $npid);
-	$row = $database->single();
-	if ($database->rowCount() != 0) {
-		if (!is_null($row["lockdate"])) {
-			$dateLock = DateTime::createFromFormat('Y-m-d H:i:s', $row["lockdate"]);
-			$dateNow = new DateTime("now");
-			if ($dateLock > $dateNow) {
-				$postData["result"] = "lockfail";
-				goto bail;
-			}
-		}
-	}
 	$ssv = false;
 	$color = $jsonData['notecolor'];
 	if (filter_var($color, FILTER_VALIDATE_INT, array('options' => array('min_range' => 0, 'max_range' => 8))) == false) {
