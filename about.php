@@ -37,7 +37,6 @@ define("PAGEDESC", $locale["about"]["meta_desc"]);
 			<div class="screenshot-block">
 				<div class="screenshot-content">
 					<p>On <strong>desktop</strong>, every note shows a full set of tool buttons: edit, delete, color selector, and a sort handle. Click and drag the sort handle to reorder your notes. On <strong>mobile</strong>, tap the three-dots button on any note to reveal those same tool buttons. Use the up and down arrows to reorder.</p>
-					<p>Notepads can be <strong>locked</strong> with the creation of a password. Click the lock icon next to the notepad name and follow the instructions. Locked notepads are read-only &mdash; good for sharing with others whom you don't want to get edit access.</p>
 				</div>
 				<img class="screenshot" src="/img/about-tool-buttons.png" alt="Note tool buttons">
 			</div>

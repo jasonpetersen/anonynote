@@ -492,23 +492,6 @@ body[data-offline-mode="2"] #header #app-header-wrapper #icon-status {
 	opacity: 0.5;
 }
 
-/* lock & unlock */
-#modal #modal-window #lock-password-input-1,
-#modal #modal-window #lock-password-input-2,
-#modal #modal-window #unlock-password-input {
-	color: color-mix(in srgb, var(--text-default) 35%, transparent);
-	background-color: var(--bg-input);
-	padding: 5px 20px;
-	font-size: 1.5em;
-}
-
-#modal #modal-window #lock-password-input-1:focus:not(.invalid),
-#modal #modal-window #lock-password-input-2:focus:not(.invalid),
-#modal #modal-window #unlock-password-input:focus:not(.invalid) {
-	color: var(--text-success);
-	background-color: var(--bg-success);
-}
-
 /* ACTIVE DIV */
 
 #home,
@@ -710,27 +693,6 @@ body[data-web-app="1"] #recent-notepads-wrapper {
 	height: 40px;
 }
 
-body[data-internet="0"] #lock-button-wrapper,
-body[data-offline-mode="1"] #lock-button-wrapper,
-body[data-offline-mode="2"] #lock-button-wrapper {
-	display: none;
-}
-
-#lock-button {
-	width: 40px;
-	height: 40px;
-	flex: 0 0 40px;
-	font-size: 24px;
-	padding: 0;
-	margin-right: 10px;
-	background-color: color-mix(in srgb, var(--bg-page-inv) 30%, transparent);
-	color: #ffaa4a;
-}
-
-.no-touchevents #lock-button:hover {
-	background-color: color-mix(in srgb, var(--bg-page-inv) 50%, transparent);
-}
-
 #np-rename {
 	display: flex;
 	flex-direction: row;
@@ -738,7 +700,7 @@ body[data-offline-mode="2"] #lock-button-wrapper {
 	justify-content: flex-start;
 	flex-grow: 1;
 	font-weight: 800;
-	width: calc(100% - 50px);/*lock-button 40px width + 10px margin*/
+	width: 100%;
 	white-space: nowrap;
 	overflow: hidden;
 }
@@ -890,8 +852,7 @@ body[data-offline-mode="2"] #lock-button-wrapper {
 		border-top-left-radius: var(--radius);
 		border-bottom-left-radius: var(--radius);
 	}
-	#notepad-btns button:last-child,
-	#notepad[data-lock-status="locked"] #notepad-btns button#json-modal-button {
+	#notepad-btns button:last-child {
 		border-top-right-radius: var(--radius);
 		border-bottom-right-radius: var(--radius);
 	}
@@ -1411,58 +1372,6 @@ body[data-offline-mode="2"] #lock-button-wrapper {
 	-moz-user-select: none;
 	-webkit-user-select: none;
 	-webkit-touch-callout: none;
-}
-
-/* NOTEPAD LOCK MODIFICATIONS */
-
-#notepad[data-lock-status="locked"] #notepad-table #notepad-header,
-#notepad[data-lock-status="locked"] #notepad-table .note-row .col-1,
-#notepad[data-lock-status="locked"] #notepad-table .note-row .col-2,
-#notepad[data-lock-status="locked"] #notepad-table .note-row .col-3,
-#notepad[data-lock-status="locked"] #delete-all-modal-button,
-#notepad[data-lock-status="locked"] #sort-modal-button,
-#notepad[data-lock-status="locked"] #refresh-button,
-#notepad[data-lock-status="locked"] #quick-add {
-	display: none;
-}
-
-.no-touchevents #notepad[data-lock-status="locked"] #np-rename #np-name-wrapper {
-	-webkit-transition: none 0s linear;
-	-moz-transition: none 0s linear;
-	-o-transition: none 0s linear;
-	transition: none 0s linear;
-}
-
-.no-touchevents #notepad[data-lock-status="locked"] #np-rename #np-name-wrapper:hover {
-	cursor: auto;
-	background-color: transparent;
-}
-
-#notepad[data-lock-status="locked"] #np-rename #np-name-wrapper #np-name {
-	-webkit-box-shadow: none;
-	-moz-box-shadow: none;
-	box-shadow: none;
-	-webkit-transition: none 0s linear;
-	-moz-transition: none 0s linear;
-	-o-transition: none 0s linear;
-	transition: none 0s linear;
-}
-
-.no-touchevents #notepad[data-lock-status="locked"] #np-rename #np-name-wrapper #np-name:hover {
-	-webkit-box-shadow: none;
-	-moz-box-shadow: none;
-	box-shadow: none;
-}
-
-.no-touchevents #notepad[data-lock-status="locked"] #np-desc-textarea:hover,
-#notepad[data-lock-status="locked"] #np-desc-textarea:focus,
-.no-touchevents #notepad[data-lock-status="locked"] #np-desc-textarea:focus:hover {
-	cursor: auto;
-	background-color: transparent;
-}
-
-#notepad[data-lock-status="locked"] #np-desc-label.show {
-	display: none;
 }
 
 /* NOTE EDIT */

@@ -42,7 +42,6 @@
 	"notepad": {
 		"home": "Início",
 		"refresh": "Atualizar",
-		"lock": "Alternar bloqueio",
 		"api": "API",
 		"sort": "Ordenar",
 		"sort_az": "A a Z",
@@ -123,28 +122,9 @@
 				"override": "Sincronizar mesmo assim",
 				"npnamefail": "Este bloco de notas não pode ser criado porque o nome já existe. Continuar descartará o bloco de notas inteiro. Cancele e tente outro nome.",
 				"nprenamefail": "Este bloco de notas não pode ser renomeado porque outro bloco de notas já usa esse nome. Continuar manterá o nome original. Você pode cancelar e tentar outro nome.",
-				"lockfail": "Este bloco de notas está bloqueado e não permite alterações. Continuar descartará todas as suas alterações neste bloco de notas.",
 				"hashfail": "Ocorreu um erro crítico. Se o problema persistir, entre em contato conosco. Continuar descartará todas as suas alterações neste bloco de notas.",
 				"findfail": "Este bloco de notas não existe mais. Continuar descartará todas as suas alterações."
 			}
-		},
-		"lock": {
-			"prompt": "Digite uma senha para bloquear este bloco de notas",
-			"prompt_detail": "Blocos de notas bloqueados podem ser visualizados, mas não editados",
-			"password_detail": "Diferencia maiúsculas de minúsculas, aceita qualquer caractere, máximo de 16",
-			"password_placeholder": "Digite a senha",
-			"reenter_placeholder": "Digite a senha novamente",
-			"mismatch": "As senhas não coincidem",
-			"success": "Este bloco de notas foi bloqueado!",
-			"success_detail": "Você pode desbloqueá-lo a qualquer momento com sua senha. Os blocos de notas são desbloqueados automaticamente após 30 dias.",
-			"locked_already": "Este bloco de notas já está bloqueado. Atualize a página."
-		},
-		"unlock": {
-			"prompt": "Digite a senha usada para bloquear este bloco de notas",
-			"prompt_detail": "Lembre-se: todos os blocos de notas são desbloqueados automaticamente após 30 dias",
-			"incorrect": "Senha incorreta",
-			"success": "Este bloco de notas foi desbloqueado!",
-			"not_locked": "Este bloco de notas não está bloqueado. Atualize a página."
 		},
 		"error": {
 			"retry": "Por favor, tente novamente.",
@@ -154,8 +134,7 @@
 			"http_code_408": "Erro de conexão. A conexão expirou.",
 			"http_code_500": "Erro de conexão ou consulta ao banco de dados.",
 			"catchall": "Algo deu errado.",
-			"critical": "Erro de sistema. Se o problema persistir, entre em contato conosco.",
-			"locked": "Este bloco de notas está bloqueado. Atualize a página."
+			"critical": "Erro de sistema. Se o problema persistir, entre em contato conosco."
 		}
 	},
 	"edit": {

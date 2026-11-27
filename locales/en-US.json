@@ -42,7 +42,6 @@
 	"notepad": {
 		"home": "Home",
 		"refresh": "Refresh",
-		"lock": "Toggle lock",
 		"api": "API",
 		"sort": "Sort",
 		"sort_az": "A to Z",
@@ -123,28 +122,9 @@
 				"override": "Sync anyway",
 				"npnamefail": "This notepad cannot be created because the notepad name already exists. If you proceed, the entire notepad will be discarded. Please cancel and try renaming the notepad to something else.",
 				"nprenamefail": "This notepad cannot be renamed because another notepad already has this name. If you proceed, the previous notepad name will be retained. You may cancel and try renaming the notepad to something else.",
-				"lockfail": "This notepad is locked. Changes are not permissable. If you proceed, all of your changes in this notepad will be discarded.",
 				"hashfail": "A critical error has occurred. Please contact us if this problem persists. If you proceed, all of your changes in this notepad will be discarded.",
 				"findfail": "This previously existing notepad no longer exists. If you proceed, all of your changes in this notepad will be discarded."
 			}
-		},
-		"lock": {
-			"prompt": "To lock this notepad, please enter a password",
-			"prompt_detail": "A locked notepad is still visible, but cannot be edited",
-			"password_detail": "Case-sensitive, any characters accepted, max 16",
-			"password_placeholder": "Enter password",
-			"reenter_placeholder": "Re-enter password",
-			"mismatch": "Passwords do not match",
-			"success": "This notepad is now locked!",
-			"success_detail": "You may unlock it at any time with your password. Notepads automatically unlock after 30 days.",
-			"locked_already": "This notepad is locked already. Please reload."
-		},
-		"unlock": {
-			"prompt": "Please enter the password used to lock this notepad",
-			"prompt_detail": "Remember that all notepads automatically unlock after 30 days",
-			"incorrect": "Incorrect password",
-			"success": "This notepad is now unlocked!",
-			"not_locked": "This notepad is not locked. Please reload."
 		},
 		"error": {
 			"retry": "Please try again.",
@@ -154,8 +134,7 @@
 			"http_code_408": "Connection error. Access timeout.",
 			"http_code_500": "Database connection or query error.",
 			"catchall": "Something went wrong.",
-			"critical": "System error. Please contact us if this persists.",
-			"locked": "This notepad is locked. Please reload."
+			"critical": "System error. Please contact us if this persists."
 		}
 	},
 	"edit": {

@@ -27,19 +27,6 @@ if (count($npDecodeArray) == 0) {
 } else {
 	$npid = implode($npDecodeArray);
 	$database = new Database();
-	$database->query('SELECT * FROM notepads WHERE id = :npid');
-	$database->bind(':npid', $npid);
-	$row = $database->single();
-	if ($database->rowCount() != 0) {
-		if (!is_null($row["lockdate"])) {
-			$dateLock = DateTime::createFromFormat('Y-m-d H:i:s', $row["lockdate"]);
-			$dateNow = new DateTime("now");
-			if ($dateLock > $dateNow) {
-				$postData["result"] = "lockfail";
-				goto bail;
-			}
-		}
-	}
 	// Every entry must be a positive integer note ID; never interpolate client input into SQL.
 	$orderArray = $jsonData['noteorder'] ?? null;
 	if (!is_array($orderArray) || count($orderArray) == 0) {

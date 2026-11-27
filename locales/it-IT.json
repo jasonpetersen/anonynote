@@ -42,7 +42,6 @@
 	"notepad": {
 		"home": "Home",
 		"refresh": "Aggiorna",
-		"lock": "Attiva/disattiva blocco",
 		"api": "API",
 		"sort": "Ordina",
 		"sort_az": "Dalla A alla Z",
@@ -123,28 +122,9 @@
 				"override": "Sincronizza comunque",
 				"npnamefail": "Questo taccuino non può essere creato perché ne esiste già uno con lo stesso nome. Se procedi, l'intero taccuino verrà eliminato. Annulla e prova a rinominarlo.",
 				"nprenamefail": "Questo taccuino non può essere rinominato perché un altro taccuino ha già questo nome. Se procedi, verrà mantenuto il nome precedente. Puoi annullare e provare a rinominarlo.",
-				"lockfail": "Questo taccuino è bloccato. Le modifiche non sono consentite. Se procedi, tutte le tue modifiche in questo taccuino verranno eliminate.",
 				"hashfail": "Si è verificato un errore critico. Contattaci se il problema persiste. Se procedi, tutte le tue modifiche in questo taccuino verranno eliminate.",
 				"findfail": "Questo taccuino non esiste più. Se procedi, tutte le tue modifiche in questo taccuino verranno eliminate."
 			}
-		},
-		"lock": {
-			"prompt": "Per bloccare questo taccuino, inserisci una password",
-			"prompt_detail": "Un taccuino bloccato è ancora visibile, ma non può essere modificato",
-			"password_detail": "Distingue maiuscole/minuscole, qualsiasi carattere accettato, max 16",
-			"password_placeholder": "Inserisci la password",
-			"reenter_placeholder": "Reinserisci la password",
-			"mismatch": "Le password non corrispondono",
-			"success": "Il taccuino è ora bloccato!",
-			"success_detail": "Puoi sbloccarlo in qualsiasi momento con la tua password. I taccuini si sbloccano automaticamente dopo 30 giorni.",
-			"locked_already": "Il taccuino è già bloccato. Ricarica la pagina."
-		},
-		"unlock": {
-			"prompt": "Inserisci la password usata per bloccare questo taccuino",
-			"prompt_detail": "Ricorda che tutti i taccuini si sbloccano automaticamente dopo 30 giorni",
-			"incorrect": "Password errata",
-			"success": "Il taccuino è ora sbloccato!",
-			"not_locked": "Il taccuino non è bloccato. Ricarica la pagina."
 		},
 		"error": {
 			"retry": "Riprova.",
@@ -154,8 +134,7 @@
 			"http_code_408": "Errore di connessione. Timeout della richiesta.",
 			"http_code_500": "Errore di connessione al database o nella query.",
 			"catchall": "Qualcosa è andato storto.",
-			"critical": "Errore di sistema. Contattaci se il problema persiste.",
-			"locked": "Il taccuino è bloccato. Ricarica la pagina."
+			"critical": "Errore di sistema. Contattaci se il problema persiste."
 		}
 	},
 	"edit": {

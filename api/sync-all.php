@@ -42,7 +42,6 @@ foreach ($jsonData['oosNotes'] as $nplid => $v) {
 	$nphash = $jsonData['oosNotes'][$nplid]['notepad']['nphash'];
 	$postData[$nplid] = array(
 		'result' => "success",
-		'isLocked' => false,
 		'npname' => $npname,
 		'nphash' => $nphash
 	);
@@ -53,7 +52,7 @@ foreach ($jsonData['oosNotes'] as $nplid => $v) {
 		$database->bind(':npname', $npname);
 		$database->single();
 		if ($database->rowCount() == 0) {
-			$database->query('INSERT INTO notepads (id, npname, npdesc, lockdate, lockpass, lastedit) VALUES (NULL, :npname, :npdesc, NULL, NULL, :lastedit)');
+			$database->query('INSERT INTO notepads (id, npname, npdesc, lastedit) VALUES (NULL, :npname, :npdesc, :lastedit)');
 			$database->bind(':npname', $npname);
 			$database->bind(':npdesc', $npdesc);
 			$database->bind(':lastedit', $timestamp);
@@ -82,34 +81,27 @@ foreach ($jsonData['oosNotes'] as $nplid => $v) {
 				$mysqlNpName = $row["npname"];
 				$mysqlNpDesc = $row["npdesc"];
 				$mysqlNpLastEdit = strtotime($row["lastedit"]);
-				$mysqlLockDate = strtotime($row["lockdate"]);
-				if ((!is_null($row["lockdate"])) && ($mysqlLockDate > $unixTimestamp)) {
-					$postData[$nplid]["result"] = "lockfail";
-					$postData[$nplid]["isLocked"] = true;
-					$postData["warning"] = true;
-				} else {
-					if ($npSynced == false) {
-						// ### existing notepad needs updating
-						// possible errors: 1) server side lastEdit is greater than client side; 2) notepad name already exists
-						if ($npLastEdit >= $mysqlNpLastEdit) {
-							$database->query('UPDATE notepads SET npdesc = :npdesc, lastedit = :lastedit WHERE id = :npid');
-							$database->bind(':npdesc', $npdesc);
-							$database->bind(':lastedit', $timestamp);
-							$database->bind(':npid', $npid);
-							$database->execute();
-							if ($npname != $mysqlNpName) {
-								$database->query('SELECT id FROM notepads WHERE npname = :npname LIMIT 1');
+				if ($npSynced == false) {
+					// ### existing notepad needs updating
+					// possible errors: 1) server side lastEdit is greater than client side; 2) notepad name already exists
+					if ($npLastEdit >= $mysqlNpLastEdit) {
+						$database->query('UPDATE notepads SET npdesc = :npdesc, lastedit = :lastedit WHERE id = :npid');
+						$database->bind(':npdesc', $npdesc);
+						$database->bind(':lastedit', $timestamp);
+						$database->bind(':npid', $npid);
+						$database->execute();
+						if ($npname != $mysqlNpName) {
+							$database->query('SELECT id FROM notepads WHERE npname = :npname LIMIT 1');
+							$database->bind(':npname', $npname);
+							$database->single();
+							if ($database->rowCount() == 0) {
+								$database->query('UPDATE notepads SET npname = :npname WHERE id = :npid');
 								$database->bind(':npname', $npname);
-								$database->single();
-								if ($database->rowCount() == 0) {
-									$database->query('UPDATE notepads SET npname = :npname WHERE id = :npid');
-									$database->bind(':npname', $npname);
-									$database->bind(':npid', $npid);
-									$database->execute();
-								} else {
-									$postData[$nplid]["result"] = "nprenamefail";
-									$postData["warning"] = true;
-								}
+								$database->bind(':npid', $npid);
+								$database->execute();
+							} else {
+								$postData[$nplid]["result"] = "nprenamefail";
+								$postData["warning"] = true;
 							}
 						}
 					}
@@ -120,7 +112,7 @@ foreach ($jsonData['oosNotes'] as $nplid => $v) {
 	// ### NOTES ### //
 	if (isset($jsonData['oosNotes'][$nplid]['notepad']['npid'])) {// we must have emerged from the above code with a notepad ID to commit any notes or note changes
 		foreach ($jsonData['oosNotes'][$nplid] as $key => $val) {
-			if (($key != "notepad") && ($postData[$nplid]["isLocked"] == false)) {
+			if ($key != "notepad") {
 				// validate and set variables
 				$idRemote = $jsonData['oosNotes'][$nplid][$key]['idRemote'];
 				if (is_int($idRemote)) {// we'll validate and reset anything else, but if someone messed with the remote ID, stop right here

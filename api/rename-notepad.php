@@ -32,19 +32,6 @@ if (count($npDecodeArray) == 0) {
 } else {
 	$npid = implode($npDecodeArray);
 	$database = new Database();
-	$database->query('SELECT * FROM notepads WHERE id = :npid');
-	$database->bind(':npid', $npid);
-	$row = $database->single();
-	if ($database->rowCount() != 0) {
-		if (!is_null($row["lockdate"])) {
-			$dateLock = DateTime::createFromFormat('Y-m-d H:i:s', $row["lockdate"]);
-			$dateNow = new DateTime("now");
-			if ($dateLock > $dateNow) {
-				$postData["result"] = "lockfail";
-				goto bail;
-			}
-		}
-	}
 	$ssv = false;
 	$npname = str_replace(array("\r", "\n"), '', $jsonData['npname']);
 	if (grapheme_strlen($npname) > NPNAME_MAX_CHAR) $npname = grapheme_substr($npname, 0, NPNAME_MAX_CHAR);
