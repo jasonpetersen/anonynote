@@ -12,3 +12,6 @@ includes/config.php
 node_modules/
 .wrangler/
 .dev.vars*
+
+# Generated data imports (contain user notes; never commit)
+data/
