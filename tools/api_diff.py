@@ -149,6 +149,8 @@ def scenario(base, fixtures):
                          ("not an array", "x"), ("negative", [-1]), ("float", [1.5]), ("missing", "MISSING"), ("nonexistent", [99999999])]:
         body = {"nphash": A} if order == "MISSING" else {"nphash": A, "noteorder": order}
         yield f"reorder {label}", post("/api/reorder-entry", body), ()
+    yield "reorder under nonexistent notepad", post("/api/reorder-entry", {"nphash": fixtures["orphan_hash"], "noteorder": ids}), ()
+    yield "check-box twice with same value (row matched, unchanged)", post("/api/check-box", {"nphash": A, "ntid": n1, "checkaction": True}), ()
     yield "build-notepad A after reorders", get(f"/api/build-notepad?nphash={A}"), ()
 
     # --- rename and description
@@ -157,6 +159,7 @@ def scenario(base, fixtures):
     yield "rename A to its own name", post("/api/rename-notepad", {"nphash": A, "npname": f"{PREFIX}_a2"}), ()
     yield "rename empty", post("/api/rename-notepad", {"nphash": A, "npname": ""}), ()
     yield "rename bad hash", post("/api/rename-notepad", {"nphash": "zzz", "npname": f"{PREFIX}_q"}), ()
+    yield "rename nonexistent notepad (PHP says success)", post("/api/rename-notepad", {"nphash": fixtures["orphan_hash"], "npname": f"{PREFIX}_ghost"}), ()
     yield "rename with newline and overlong", post("/api/rename-notepad", {"nphash": A, "npname": f"{PREFIX}_\nlong-name-here-xyz"}), ()
     for label, desc in [("text", "hello"), ("empty", ""), ("null", None), ("overlong with newline", "d\n" + "é" * 200), ("emoji", "👨‍👩‍👧‍👦" * 170)]:
         yield f"change-notepad-desc {label}", post("/api/change-notepad-desc", {"nphash": A, "npdesc": desc}), ()

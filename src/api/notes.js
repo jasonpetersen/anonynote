@@ -1,7 +1,7 @@
 // Note-level endpoints, ported from api/quick-add.php, save-note.php, delete-note.php, change-color.php,
 // change-color-all.php, check-box.php, check-all-box.php and reorder-entry.php. Responses match the PHP field for field.
 import { NOTE_MAX_CHAR, field, json, npDecode, npidFrom } from "../lib/common.js";
-import { asNumber, filterBool, filterInt, looseEqualsZero, now, phpDate, phpTruthy, truncateGraphemes } from "../lib/php.js";
+import { filterBool, filterInt, looseEqualsZero, now, phpDate, phpTruthy, truncateGraphemes } from "../lib/php.js";
 
 // The PHP colour check: `if (filter_var($c, FILTER_VALIDATE_INT, 0..8) == false) { $c = 0; $ssv = true; }`.
 // Note that a valid 0 also counts as false there, and a valid value is passed through with its original type.
@@ -16,10 +16,12 @@ function checkText(input) {
 	return { text, ssv: text !== input };
 }
 
-// `SELECT npid FROM notes WHERE id = :ntid` followed by `if ($row["npid"] != $npid) matchfail`.
-async function noteBelongs(env, ntid, npid) {
-	const row = await env.DB.prepare("SELECT npid FROM notes WHERE id = ?1").bind(ntid).first();
-	return row !== null && asNumber(row.npid) === asNumber(npid);
+// The PHP checked `SELECT npid FROM notes WHERE id = :ntid` against the notepad, answered matchfail on a mismatch, and
+// only then wrote. Here the check is part of the write (`... AND npid = ?`), so it is atomic and one round trip:
+// no row changed means the note is missing or in another notepad, which is the PHP's matchfail.
+async function changedRows(stmt) {
+	const { meta } = await stmt.run();
+	return meta.changes;
 }
 
 // SELECT MAX(org) + 1 and the INSERT, as one statement.
@@ -53,29 +55,27 @@ export async function saveNote({ env, body }) {
 		const row = await insertNote(env, npid, color, text, phpDate(t));
 		return json({ result: "success-new", idRemote: row.id, org: row.org, color, text, lastEdit: t, ssv });
 	}
-	if (!(await noteBelongs(env, ntid, npid))) return json({ result: "matchfail" });
-	await env.DB.prepare("UPDATE notes SET color = ?1, text = ?2, lastedit = ?3 WHERE id = ?4")
-		.bind(color, text, phpDate(t), ntid).run();
+	const changed = await changedRows(env.DB.prepare("UPDATE notes SET color = ?1, text = ?2, lastedit = ?3 WHERE id = ?4 AND npid = ?5")
+		.bind(color, text, phpDate(t), ntid, npid));
+	if (changed === 0) return json({ result: "matchfail" });
 	return json({ result: "success-update", color, text, lastEdit: t, ssv });
 }
 
 export async function deleteNote({ env, body }) {
 	const ids = npDecode(env, field(body, "nphash"));
 	if (ids.length === 0) return json({ result: "hashfail" });
-	const ntid = field(body, "ntid");
-	if (!(await noteBelongs(env, ntid, npidFrom(ids)))) return json({ result: "matchfail" });
-	await env.DB.prepare("DELETE FROM notes WHERE id = ?1").bind(ntid).run();
-	return json({ result: "success" });
+	const changed = await changedRows(env.DB.prepare("DELETE FROM notes WHERE id = ?1 AND npid = ?2").bind(field(body, "ntid"), npidFrom(ids)));
+	return json({ result: changed === 0 ? "matchfail" : "success" });
 }
 
 export async function changeColor({ env, body }) {
 	const t = now();
 	const ids = npDecode(env, field(body, "nphash"));
 	if (ids.length === 0) return json({ result: "hashfail" });
-	const ntid = field(body, "ntid");
-	if (!(await noteBelongs(env, ntid, npidFrom(ids)))) return json({ result: "matchfail" });
 	const { color, ssv } = checkColor(field(body, "notecolor"));
-	await env.DB.prepare("UPDATE notes SET color = ?1, lastedit = ?2 WHERE id = ?3").bind(color, phpDate(t), ntid).run();
+	const changed = await changedRows(env.DB.prepare("UPDATE notes SET color = ?1, lastedit = ?2 WHERE id = ?3 AND npid = ?4")
+		.bind(color, phpDate(t), field(body, "ntid"), npidFrom(ids)));
+	if (changed === 0) return json({ result: "matchfail" });
 	return json({ result: "success", color, lastEdit: t, ssv });
 }
 
@@ -98,10 +98,10 @@ export async function checkBox({ env, body }) {
 	const t = now();
 	const ids = npDecode(env, field(body, "nphash"));
 	if (ids.length === 0) return json({ result: "hashfail" });
-	const ntid = field(body, "ntid");
-	if (!(await noteBelongs(env, ntid, npidFrom(ids)))) return json({ result: "matchfail" });
 	const { isChecked, ssv } = checkAction(field(body, "checkaction"));
-	await env.DB.prepare("UPDATE notes SET checked = ?1, lastedit = ?2 WHERE id = ?3").bind(isChecked ? 1 : 0, phpDate(t), ntid).run();
+	const changed = await changedRows(env.DB.prepare("UPDATE notes SET checked = ?1, lastedit = ?2 WHERE id = ?3 AND npid = ?4")
+		.bind(isChecked ? 1 : 0, phpDate(t), field(body, "ntid"), npidFrom(ids)));
+	if (changed === 0) return json({ result: "matchfail" });
 	return json({ result: "success", isChecked, lastEdit: t, ssv });
 }
 
@@ -131,13 +131,12 @@ export async function reorderEntry({ env, body }) {
 		orderIds.push(id);
 	}
 	if (new Set(orderIds).size !== orderIds.length) return json({ result: "matchfail" });
-	// All of the IDs must exist and belong to this notepad. Passed as one JSON value: D1 allows 100 bound parameters.
-	const idsJson = JSON.stringify(orderIds);
-	const match = await env.DB.prepare("SELECT COUNT(*) AS n FROM notes WHERE npid = ?1 AND id IN (SELECT value FROM json_each(?2))")
-		.bind(npid, idsJson).first();
-	if (match.n !== orderIds.length) return json({ result: "matchfail" });
-	// First ID gets the highest org (count), the last gets 1, in one atomic statement.
-	await env.DB.prepare("UPDATE notes SET org = ?1 - j.key, lastedit = ?2 FROM json_each(?3) AS j WHERE notes.id = j.value")
-		.bind(orderIds.length, phpDate(t), idsJson).run();
+	// One atomic statement: it renumbers only if every ID exists and belongs to this notepad (the guard), giving the first
+	// ID the highest org (count) and the last 1. IDs travel as one JSON value, since D1 allows 100 bound parameters.
+	const changed = await changedRows(env.DB.prepare(
+		"UPDATE notes SET org = ?1 - j.key, lastedit = ?2 FROM json_each(?3) AS j " +
+		"WHERE notes.id = j.value AND (SELECT COUNT(*) FROM notes WHERE npid = ?4 AND id IN (SELECT value FROM json_each(?3))) = ?1"
+	).bind(orderIds.length, phpDate(t), JSON.stringify(orderIds), npid));
+	if (changed !== orderIds.length) return json({ result: "matchfail" });
 	return json({ result: "success", lastEdit: t });
 }

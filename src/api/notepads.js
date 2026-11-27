@@ -17,20 +17,17 @@ export async function findNotepadByName({ env, body }) {
 	if (looseEqualsEmpty(input)) return json({ result: "is-empty" });
 	const npname = truncateGraphemes(stripNewlines(input), NPNAME_MAX_CHAR);
 	const ssv = looseDiffers(npname, input);
-	let npid, npdesc = "", lastEdit;
-	const row = await env.DB.prepare("SELECT id, npdesc, lastedit FROM notepads WHERE npname = ?1 LIMIT 1")
-		.bind(npname).first();
-	if (row) {
-		npid = row.id;
-		if (row.npdesc !== null) npdesc = row.npdesc;
-		lastEdit = strtotime(row.lastedit);
-	} else {
-		lastEdit = now();
-		const inserted = await env.DB.prepare("INSERT INTO notepads (npname, npdesc, lastedit) VALUES (?1, NULL, ?2) RETURNING id")
-			.bind(npname, phpDate(lastEdit)).first();
-		npid = inserted.id;
-	}
-	return json({ nphash: npEncode(env, npid), npname, npdesc, lastEdit, ssv });
+	// Find or create in one atomic batch: insert only if the name is missing, then read the notepad. Unlike the PHP's
+	// separate SELECT and INSERT, two people opening a new name at the same moment can't create it twice.
+	const t = now();
+	const [inserted, found] = await env.DB.batch([
+		env.DB.prepare("INSERT INTO notepads (npname, npdesc, lastedit) SELECT ?1, NULL, ?2 " +
+			"WHERE NOT EXISTS (SELECT 1 FROM notepads WHERE npname = ?1) RETURNING id").bind(npname, phpDate(t)),
+		env.DB.prepare("SELECT id, npdesc, lastedit FROM notepads WHERE npname = ?1 ORDER BY id LIMIT 1").bind(npname),
+	]);
+	if (inserted.results.length) return json({ nphash: npEncode(env, inserted.results[0].id), npname, npdesc: "", lastEdit: t, ssv });
+	const row = found.results[0];
+	return json({ nphash: npEncode(env, row.id), npname, npdesc: row.npdesc ?? "", lastEdit: strtotime(row.lastedit), ssv });
 }
 
 export async function buildNotepad({ env, query }) {
@@ -63,10 +60,14 @@ export async function renameNotepad({ env, body }) {
 	if (ids.length === 0) return json({ result: "hashfail" });
 	const npname = truncateGraphemes(stripNewlines(input), NPNAME_MAX_CHAR);
 	const ssv = looseDiffers(npname, input);
-	const taken = await env.DB.prepare("SELECT id FROM notepads WHERE npname = ?1 LIMIT 1").bind(npname).first();
-	if (taken) return json({ result: "actionfail" });
-	await env.DB.prepare("UPDATE notepads SET npname = ?1, lastedit = ?2 WHERE id = ?3")
-		.bind(npname, phpDate(t), npidFrom(ids)).run();
+	// Check and rename in one atomic batch; the UPDATE re-checks so a name taken in between can't be duplicated.
+	// (A missing notepad still answers success, as the PHP did, since its UPDATE simply matched nothing.)
+	const [taken] = await env.DB.batch([
+		env.DB.prepare("SELECT 1 FROM notepads WHERE npname = ?1 LIMIT 1").bind(npname),
+		env.DB.prepare("UPDATE notepads SET npname = ?1, lastedit = ?2 WHERE id = ?3 " +
+			"AND NOT EXISTS (SELECT 1 FROM notepads WHERE npname = ?1)").bind(npname, phpDate(t), npidFrom(ids)),
+	]);
+	if (taken.results.length) return json({ result: "actionfail" });
 	return json({ result: "success", npname, lastEdit: t, ssv });
 }
 
