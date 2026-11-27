@@ -766,8 +766,9 @@ function _ppOpen(el, state) {
 		if (activeSw) activeSw.classList.add('active');
 	}
 	_ppActiveEl = el;
-	_ppPopup.offsetHeight;// force reflow so CSS transitions fire
 	_ppPopup.classList.add('pp-open');
+	anim(_ppPopup, [{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
+	anim(_ppPopup.querySelector('.pp-grid'), [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], { duration: 400, delay: 200, easing: 'cubic-bezier(.47,1.64,.41,.8)' });
 	state.open = true;
 	_ppPositionPopup(el);
 	setTimeout(function() {
@@ -1050,7 +1051,7 @@ function statusIndicator(toggle) {
 			statusQueue++;
 			statusComplete = 0;
 			_sii.className = 'fa fa-refresh fa-spin';
-			_si.classList.add('display');
+			statusIconToggle(true);
 			break;
 		case "success":
 			statusComplete = 1;
@@ -1065,15 +1066,20 @@ function statusIndicator(toggle) {
 		case "hide":
 			statusComplete = 1;
 			_sii.className = 'fa';
-			_si.classList.remove('display');
+			statusIconToggle(false);
 			break;
 	}
+}
+
+// scale the menu bar status indicator icon in or out
+function statusIconToggle(show) {
+	animToggle(document.getElementById('icon-status'), 'display', show, { transform: 'scale(0)' }, { transform: 'scale(1)' }, { duration: 200 });
 }
 
 // hide menu bar status indicator icon
 function hideIndicator(queueNum) {
 	window.setTimeout(function() {
-		if (statusQueue == queueNum) document.getElementById('icon-status').classList.remove('display');
+		if (statusQueue == queueNum) statusIconToggle(false);
 	}, 3000);
 }
 
@@ -1089,20 +1095,28 @@ function popupMsg(popupTxt, optColor, duration, onDismiss) {
 	if (typeof optColor !== 'undefined') _ps.classList.add(optColor);
 	if (duration === null) {
 		document.getElementById('popup-msg').innerHTML = `${popupTxt}<i id="popup-dismiss" class="fa fa-times" title="${locale.general.close}" onclick="${dismissFn}"></i>`;
-		_ps.classList.add('show', 'sticky');
+		_ps.classList.add('sticky');
+		popupToggle(true);
 	} else {
 		document.getElementById('popup-msg').innerHTML = popupTxt;
-		_ps.classList.add('show');
+		popupToggle(true);
 		window.popupTimeout = setTimeout(function() {
-			_ps.classList.remove('show', 'sticky');
+			popupToggle(false);
 		}, duration);
 	}
+}
+
+// slide the popup message in or out
+function popupToggle(show) {
+	let _ps = document.getElementById('popup-status');
+	if (!show) _ps.classList.remove('sticky');
+	animToggle(_ps, 'show', show, { opacity: 0, transform: 'translateY(80px)' }, { opacity: 1, transform: 'translateY(0)' }, { duration: 500, easing: 'ease-in-out' });
 }
 
 // dismiss a sticky popup message
 function popupDismiss() {
 	clearTimeout(window.popupTimeout);
-	document.getElementById('popup-status').classList.remove('show', 'sticky');
+	popupToggle(false);
 }
 
 // show the PWA install prompt popup if conditions are met
@@ -1191,31 +1205,24 @@ function buildHome(dir) {
 			} else {
 				stickyButtonsToggle("hide");
 			}
-			anime.animate('#notepad', {
-				opacity: [1, 0],
-				translateX: ['0%', '50%'],
-				duration: speed,
-				ease: 'inOutQuad',
-				onComplete: function() {
-					updateState("home", "push");
-					_ppClearAll();// close and clear all palette picker state
-					let _np = document.getElementById('notepad'); _np.innerHTML = ''; _np.removeAttribute('style'); _np.classList.remove('active-loc');
-					document.getElementById('home').classList.add('active-loc');
-					window.scrollTo(0, 0);
-					document.getElementById('notepad-input').value = '';
-					document.getElementById('find-notepad-button').classList.add('disabled');
-					anime.animate('#home', {
-						opacity: [0, 1],
-						translateX: ['-50%', '0%'],
-						duration: speed,
-						ease: 'inOutQuad',
-						onComplete: function() {
-							document.getElementById('home').removeAttribute('style');
-							document.getElementById('notepad-input').focus();
-						}
-					});
-				}
-			});
+			anim('#notepad', [
+				{ opacity: 1, transform: 'translateX(0%)' },
+				{ opacity: 0, transform: 'translateX(50%)' }
+			], { duration: speed, easing: ease.inOutQuad, onDone: function() {
+				updateState("home", "push");
+				_ppClearAll();// close and clear all palette picker state
+				let _np = document.getElementById('notepad'); _np.innerHTML = ''; _np.removeAttribute('style'); _np.classList.remove('active-loc');
+				document.getElementById('home').classList.add('active-loc');
+				window.scrollTo(0, 0);
+				document.getElementById('notepad-input').value = '';
+				document.getElementById('find-notepad-button').classList.add('disabled');
+				anim('#home', [
+					{ opacity: 0, transform: 'translateX(-50%)' },
+					{ opacity: 1, transform: 'translateX(0%)' }
+				], { duration: speed, easing: ease.inOutQuad, onDone: function() {
+					document.getElementById('notepad-input').focus();
+				} });
+			} });
 			break;
 	}
 }
@@ -1349,6 +1356,7 @@ function buildRecentNotepads() {
 		);
 	});
 	document.getElementById('recent-notepads-button').classList.remove('active');
+	animStop(_rn);
 	_rn.style.maxHeight = '0px';
 }
 
@@ -1356,36 +1364,29 @@ function buildRecentNotepads() {
 
 // open the specified notepad
 function returnToNotepad(scrPos, elem) {
-	anime.animate('#edit', {
-		opacity: [1, 0],
-		translateX: ['0%', '50%'],
-		duration: speed,
-		ease: 'inOutQuad',
-		onComplete: function() {
-			_ppClear(document.getElementById('edit-color-selector'));
-			let _edit = document.getElementById('edit'); _edit.innerHTML = ''; _edit.removeAttribute('style'); _edit.classList.remove('active-loc');
-			document.getElementById('notepad').classList.add('active-loc');
-			if (typeof scrPos === 'undefined') {
-				window.scrollTo(0, 0);
-			} else {
-				window.scrollTo(0, scrPos);
-			}
-			stickyButtonsToggle("show");
-			updateState("notepad", "jump");
-			anime.animate('#notepad', {
-				opacity: [0, 1],
-				translateX: ['-50%', '0%'],
-				duration: speed,
-				ease: 'inOutQuad',
-				onComplete: function() {
-					document.getElementById('notepad').removeAttribute('style');// anime.js leaves inline transform/opacity on the element after animation; remove so SortableJS reads clean geometry
-					// Linkify must run after the animation completes. During initial notepad build, Linkify runs before any layout is painted so visibility is irrelevant.
-					// When returning from edit, the notepad is already in the rendered layout and iOS withholds geometry for off-screen transformed elements, making Linkify unreliable mid-animation.
-					if (typeof elem !== 'undefined') linkifyInit(elem);
-				}
-			});
+	anim('#edit', [
+		{ opacity: 1, transform: 'translateX(0%)' },
+		{ opacity: 0, transform: 'translateX(50%)' }
+	], { duration: speed, easing: ease.inOutQuad, onDone: function() {
+		_ppClear(document.getElementById('edit-color-selector'));
+		let _edit = document.getElementById('edit'); _edit.innerHTML = ''; _edit.removeAttribute('style'); _edit.classList.remove('active-loc');
+		document.getElementById('notepad').classList.add('active-loc');
+		if (typeof scrPos === 'undefined') {
+			window.scrollTo(0, 0);
+		} else {
+			window.scrollTo(0, scrPos);
 		}
-	});
+		stickyButtonsToggle("show");
+		updateState("notepad", "jump");
+		anim('#notepad', [
+			{ opacity: 0, transform: 'translateX(-50%)' },
+			{ opacity: 1, transform: 'translateX(0%)' }
+		], { duration: speed, easing: ease.inOutQuad, onDone: function() {
+			// Linkify must run after the animation completes. During initial notepad build, Linkify runs before any layout is painted so visibility is irrelevant.
+			// When returning from edit, the notepad is already in the rendered layout and iOS withholds geometry for off-screen transformed elements, making Linkify unreliable mid-animation.
+			if (typeof elem !== 'undefined') linkifyInit(elem);
+		} });
+	} });
 }
 
 function buildNotepad(arg, scrPos, elem) {
@@ -1583,30 +1584,23 @@ function buildNotepadRender(arg, scrPos, elem, lockStatus, hasNotes, allNotes) {
 		case "forward":
 			catalog[notepadIdLocal]["lastOpen"] = getUnixTimestamp();
 			idbCatalogUpdate();
-			anime.animate('#home', {
-				opacity: [1, 0],
-				translateX: ['0%', '-50%'],
-				duration: speed,
-				ease: 'inOutQuad',
-				onComplete: function() {
-					document.getElementById('home').classList.remove('active-loc'); document.getElementById('home').removeAttribute('style');
-					document.getElementById('notepad').classList.add('active-loc');
-					window.scrollTo(0, 0);
-					stickyButtonsToggle("show");
-					updateState("notepad", "push");
-					anime.animate('#notepad', {
-						opacity: [0, 1],
-						translateX: ['50%', '0%'],
-						duration: speed,
-						ease: 'inOutQuad',
-						onComplete: function() {
-							document.getElementById('notepad').removeAttribute('style');// anime.js leaves inline transform/opacity on the element after animation; remove so SortableJS reads clean geometry
-							buildRecentNotepads();
-							showInstallPrompt();
-						}
-					});
-				}
-			});
+			anim('#home', [
+				{ opacity: 1, transform: 'translateX(0%)' },
+				{ opacity: 0, transform: 'translateX(-50%)' }
+			], { duration: speed, easing: ease.inOutQuad, onDone: function() {
+				document.getElementById('home').classList.remove('active-loc'); document.getElementById('home').removeAttribute('style');
+				document.getElementById('notepad').classList.add('active-loc');
+				window.scrollTo(0, 0);
+				stickyButtonsToggle("show");
+				updateState("notepad", "push");
+				anim('#notepad', [
+					{ opacity: 0, transform: 'translateX(50%)' },
+					{ opacity: 1, transform: 'translateX(0%)' }
+				], { duration: speed, easing: ease.inOutQuad, onDone: function() {
+					buildRecentNotepads();
+					showInstallPrompt();
+				} });
+			} });
 			break;
 	}
 }
@@ -2297,34 +2291,27 @@ function buildEdit(domID) {
 	} else {
 		stickyButtonsToggle("hide");
 	}
-	anime.animate('#notepad', {
-		opacity: [1, 0],
-		translateX: ['0%', '-50%'],
-		duration: speed,
-		ease: 'inOutQuad',
-		onComplete: function() {
-			removeAllToolOverlays();// if any options overlays were visible back in the notepad we've now left, turn them off now
-			document.getElementById('notepad').classList.remove('active-loc'); document.getElementById('notepad').removeAttribute('style');
-			document.getElementById('edit').classList.add('active-loc');
-			window.scrollTo(0, 0);
-			updateState("edit", "jump");
-			let noteText = document.getElementById('note-text');
-			noteText.scrollTop = noteText.scrollHeight - noteText.clientHeight;// scroll note bottom
-			anime.animate('#edit', {
-				opacity: [0, 1],
-				translateX: ['50%', '0%'],
-				duration: speed,
-				ease: 'inOutQuad',
-				onComplete: function() {
-					document.getElementById('edit').removeAttribute('style');
-					noteText.focus();// focus note
-					let inputLength = noteText.value.length;
-					noteText.setSelectionRange(inputLength, inputLength);// set caret to note end
-					noteText.scrollTop = noteText.scrollHeight - noteText.clientHeight;// scroll note bottom again, because, Safari
-				}
-			});
-		}
-	});
+	anim('#notepad', [
+		{ opacity: 1, transform: 'translateX(0%)' },
+		{ opacity: 0, transform: 'translateX(-50%)' }
+	], { duration: speed, easing: ease.inOutQuad, onDone: function() {
+		removeAllToolOverlays();// if any options overlays were visible back in the notepad we've now left, turn them off now
+		document.getElementById('notepad').classList.remove('active-loc'); document.getElementById('notepad').removeAttribute('style');
+		document.getElementById('edit').classList.add('active-loc');
+		window.scrollTo(0, 0);
+		updateState("edit", "jump");
+		let noteText = document.getElementById('note-text');
+		noteText.scrollTop = noteText.scrollHeight - noteText.clientHeight;// scroll note bottom
+		anim('#edit', [
+			{ opacity: 0, transform: 'translateX(50%)' },
+			{ opacity: 1, transform: 'translateX(0%)' }
+		], { duration: speed, easing: ease.inOutQuad, onDone: function() {
+			noteText.focus();// focus note
+			let inputLength = noteText.value.length;
+			noteText.setSelectionRange(inputLength, inputLength);// set caret to note end
+			noteText.scrollTop = noteText.scrollHeight - noteText.clientHeight;// scroll note bottom again, because, Safari
+		} });
+	} });
 }
 
 // save a note
@@ -2514,15 +2501,15 @@ function deleteNote(domID) {
 	notepads[notepadIdLocal][thisLocalId]["lastEdit"] = Math.floor(tsAction/1000);
 	notepads[notepadIdLocal][thisLocalId]["synced"] = 0;
 	// visual updates
-	anime.animate(domID, {
-		scale: { to: 0, duration: speed, ease: 'outSine' },
-		onComplete: function(anim) {
-			_ppClear(document.querySelector(`${domID} .color-selector`));
-			document.querySelector(domID).remove();
-			if (document.querySelectorAll('#notepad-body > div').length == 0) notepadRoot("destroy");
-			setCheckAllState();
-		}
-	});
+	anim(domID, [
+		{ transform: 'scale(1)' },
+		{ transform: 'scale(0)' }
+	], { duration: speed, easing: ease.outSine, onDone: function() {
+		_ppClear(document.querySelector(`${domID} .color-selector`));
+		document.querySelector(domID).remove();
+		if (document.querySelectorAll('#notepad-body > div').length == 0) notepadRoot("destroy");
+		setCheckAllState();
+	} });
 	// IDB and MySQL updates
 	if ([0, 3].includes(offlineState)) {// if online
 		apiFetch({
@@ -2629,12 +2616,12 @@ function deleteAllNotes() {
 		notepads[notepadIdLocal][n]["synced"] = 0;
 	}
 	// visual updates
-	anime.animate('#notepad-body > div', {
-		scale: { to: 0, duration: speed, ease: 'outSine' },
-		onComplete: function(anim) {
-			notepadRoot("destroy");
-		}
-	});
+	anim('#notepad-body > div', [
+		{ transform: 'scale(1)' },
+		{ transform: 'scale(0)' }
+	], { duration: speed, easing: ease.outSine, onDone: function() {
+		notepadRoot("destroy");
+	} });
 	// IDB and MySQL updates
 	if ([0, 3].includes(offlineState)) {// if online
 		apiFetch({
@@ -2832,20 +2819,21 @@ function moveUp(domID) {
 	targetClone.style.position = 'relative';
 	targetRow.parentNode.insertBefore(targetClone, targetRow);
 	targetRow.style.display = 'none';
-	anime.animate('#prev-clone', {
-		translateY: { to: targetClone.clientHeight, duration: speed, ease: 'inOutSine' }
-	});
-	anime.animate('#target-clone', {
-		translateY: { to: `-${prevClone.clientHeight}`, duration: speed, ease: 'inOutSine' },
-		onComplete: function(anim) {
-			prevClone.remove();
-			targetClone.remove();
-			prevRow.parentNode.insertBefore(targetRow, prevRow);
-			prevRow.style.display = '';
-			targetRow.style.display = '';
-			reorderEntry();
-		}
-	});
+	anim(prevClone, [
+		{ transform: 'translateY(0px)' },
+		{ transform: `translateY(${targetClone.clientHeight}px)` }
+	], { duration: speed, easing: ease.inOutSine });
+	anim(targetClone, [
+		{ transform: 'translateY(0px)' },
+		{ transform: `translateY(-${prevClone.clientHeight}px)` }
+	], { duration: speed, easing: ease.inOutSine, onDone: function() {
+		prevClone.remove();
+		targetClone.remove();
+		prevRow.parentNode.insertBefore(targetRow, prevRow);
+		prevRow.style.display = '';
+		targetRow.style.display = '';
+		reorderEntry();
+	} });
 }
 
 function moveDown(domID) {
@@ -2865,20 +2853,21 @@ function moveDown(domID) {
 	targetClone.style.position = 'relative';
 	targetRow.parentNode.insertBefore(targetClone, targetRow);
 	targetRow.style.display = 'none';
-	anime.animate('#next-clone', {
-		translateY: { to: `-${targetClone.clientHeight}`, duration: speed, ease: 'inOutSine' }
-	});
-	anime.animate('#target-clone', {
-		translateY: { to: nextClone.clientHeight, duration: speed, ease: 'inOutSine' },
-		onComplete: function(anim) {
-			nextClone.remove();
-			targetClone.remove();
-			nextRow.parentNode.insertBefore(targetRow, nextRow.nextElementSibling);
-			nextRow.style.display = '';
-			targetRow.style.display = '';
-			reorderEntry();
-		}
-	});
+	anim(nextClone, [
+		{ transform: 'translateY(0px)' },
+		{ transform: `translateY(-${targetClone.clientHeight}px)` }
+	], { duration: speed, easing: ease.inOutSine });
+	anim(targetClone, [
+		{ transform: 'translateY(0px)' },
+		{ transform: `translateY(${nextClone.clientHeight}px)` }
+	], { duration: speed, easing: ease.inOutSine, onDone: function() {
+		nextClone.remove();
+		targetClone.remove();
+		nextRow.parentNode.insertBefore(targetRow, nextRow.nextElementSibling);
+		nextRow.style.display = '';
+		targetRow.style.display = '';
+		reorderEntry();
+	} });
 }
 
 // change a note color
@@ -3205,10 +3194,8 @@ function linkifyInit(whichtarget) {
 function userControl(directive) {
 	switch (directive) {
 		case "lock":
-			document.getElementById('user-lock').classList.add("display");
-			break;
 		case "open":
-			document.getElementById('user-lock').classList.remove("display");
+			animToggle(document.getElementById('user-lock'), 'display', directive == "lock", { opacity: 0 }, { opacity: 0.5 }, { duration: 500, easing: 'ease-in-out' });
 			break;
 	}
 }
@@ -3237,13 +3224,10 @@ function modalToggle(op) {
 				// Animate with the Web Animations API, not a CSS transition: on a notepad page, iOS Safari
 				// skips the CSS transition outright (style jumps from start to end state in one frame).
 				// An explicit animation always runs and is still compositor-accelerated.
-				let _mw = document.getElementById('modal-window');
-				if (typeof _mw.animate === 'function') {
-					_mw.animate([
-						{ opacity: 0, transform: 'translateZ(0) translateY(30vh)' },
-						{ opacity: 1, transform: 'translateZ(0) translateY(0)' }
-					], { duration: speed, easing: 'ease-out' });
-				}
+				anim('#modal-window', [
+					{ opacity: 0, transform: 'translateZ(0) translateY(30vh)' },
+					{ opacity: 1, transform: 'translateZ(0) translateY(0)' }
+				], { duration: speed, easing: 'ease-out' });
 			});
 			break;
 		case "off":
@@ -3333,9 +3317,10 @@ function toolsToggle(domID) {
 			'</div>'
 		].join("\n");
 		thisnote.insertAdjacentHTML('afterbegin', toolsContent);
-		thisnote.offsetHeight; // force reflow so scale transition fires
 	}
-	thisnote.classList.toggle('tools-disp');
+	if (thisnote.classList.toggle('tools-disp')) {
+		anim(thisnote.querySelectorAll('.note-tool-btns button'), [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], { duration: 200 });
+	}
 	thisbtn.classList.toggle('fa-ellipsis-h');
 	thisbtn.classList.toggle('fa-ellipsis-v');
 }
@@ -3351,10 +3336,8 @@ function removeAllToolOverlays() {
 function stickyButtonsToggle(showOrHide) {
 	switch (showOrHide) {
 		case "show":
-			document.getElementById('sticky-buttons').classList.add('display');
-			break;
 		case "hide":
-			document.getElementById('sticky-buttons').classList.remove('display');
+			animToggle(document.getElementById('sticky-buttons'), 'display', showOrHide == "show", { opacity: 0 }, { opacity: 1 }, { duration: speed });
 			break;
 	}
 }
@@ -3362,33 +3345,18 @@ function stickyButtonsToggle(showOrHide) {
 // toggle the display of the notepad expanded sticky buttons
 function stickyExpandToggle() {
 	let _sbe = document.getElementById('sticky-buttons-expand');
+	let grow = [{ transform: 'scale(0)' }, { transform: 'scale(1)' }];
 	if (!_sbe.classList.contains('display')) {
-		anime.animate('#sticky-toggle .fa-ellipsis-v', {
-			rotate: { to: 90, duration: speed, ease: 'inOutSine' }
-		});
+		anim('#sticky-toggle .fa-ellipsis-v', [{ transform: 'rotate(0deg)' }, { transform: 'rotate(90deg)' }], { duration: speed, easing: ease.inOutSine, keep: true });
 		_sbe.classList.add('display');
-		document.getElementById('sticky-top').style.transform = 'scale(0)';
-		document.getElementById('sticky-sort').style.transform = 'scale(0)';
-		document.getElementById('sticky-refresh').style.transform = 'scale(0)';
-		anime.animate('#sticky-top', {
-			scale: { to: 1, duration: speed, ease: 'inOutSine' }
-		});
-		anime.animate('#sticky-sort', {
-			scale: { to: 1, duration: speed, delay: 100, ease: 'inOutSine' }
-		});
-		anime.animate('#sticky-refresh', {
-			scale: { to: 1, duration: speed, delay: 200, ease: 'inOutSine' }
-		});
+		anim('#sticky-top', grow, { duration: speed, easing: ease.inOutSine, keep: true });
+		anim('#sticky-sort', grow, { duration: speed, delay: 100, easing: ease.inOutSine, keep: true });
+		anim('#sticky-refresh', grow, { duration: speed, delay: 200, easing: ease.inOutSine, keep: true });
 	} else {
-		anime.animate('#sticky-toggle .fa-ellipsis-v', {
-			rotate: { to: 0, duration: speed, ease: 'inOutSine' }
-		});
-		anime.animate('#sticky-buttons-expand button', {
-			scale: { to: 0, duration: speed, ease: 'inOutSine' },
-			onComplete: function(anim) {
-				_sbe.classList.remove('display');
-			}
-		});
+		anim('#sticky-toggle .fa-ellipsis-v', [{ transform: 'rotate(90deg)' }, { transform: 'rotate(0deg)' }], { duration: speed, easing: ease.inOutSine, keep: true });
+		anim('#sticky-buttons-expand button', [grow[1], grow[0]], { duration: speed, easing: ease.inOutSine, keep: true, onDone: function() {
+			_sbe.classList.remove('display');
+		} });
 	}
 }
 
@@ -3398,14 +3366,15 @@ function dispStickyExpand() {
 	let _sbeg = document.getElementById('sticky-buttons-expand-group');
 	if (!_sbeg) return;
 	if (window.scrollY > 500) {
-		if (!_sbeg.classList.contains('display')) {
+		if (!animShown(_sbeg, 'display')) {
 			document.getElementById('sticky-toggle').style.display = 'inline';
-			_sbeg.classList.add('display');
+			animToggle(_sbeg, 'display', true, { opacity: 0 }, { opacity: 1 }, { duration: speed });
 		}
 	} else {
-		if (_sbeg.classList.contains('display')) {
-			_sbeg.classList.remove('display');
-			setTimeout(function() { document.getElementById('sticky-toggle').style.display = ''; }, 400);
+		if (animShown(_sbeg, 'display')) {
+			animToggle(_sbeg, 'display', false, { opacity: 0 }, { opacity: 1 }, { duration: speed, onDone: function() {
+				document.getElementById('sticky-toggle').style.display = '';
+			} });
 			if (document.getElementById('sticky-buttons-expand').classList.contains('display')) stickyExpandToggle();
 		}
 	}
@@ -3716,12 +3685,11 @@ document.addEventListener('DOMContentLoaded', function() { _appReadyPromise.then
 		});
 		function _rnToggle(event) {
 			if ((event.type == 'click') || ((event.type == 'touchend') && (_rnTouchStatus == 'touchstart'))) {
-				this.classList.toggle('active');
-				if (getComputedStyle(_rn).maxHeight != '0px') {
-					_rn.style.maxHeight = '0px';
-				} else {
-					_rn.style.maxHeight = `${_rn.scrollHeight}px`;
-				}
+				let opening = this.classList.toggle('active');
+				anim(_rn, [
+					{ maxHeight: getComputedStyle(_rn).maxHeight },
+					{ maxHeight: opening ? `${_rn.scrollHeight}px` : '0px' }
+				], { duration: 200, easing: 'ease-out', keep: true });
 			}
 			if (event.type == 'touchend') _rnTouchStatus = void 0;
 		}

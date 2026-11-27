@@ -71,7 +71,6 @@ define("PAGEDESC", $locale["app"]["meta_desc"]);
 			}
 		</script>
 		<script src="/js/sortable.min.js?v=<?php echo APP_VERSION; ?>"></script>
-		<script src="/js/anime.min.js?v=<?php echo APP_VERSION; ?>"></script>
 		<script src="/js/idb.js?v=<?php echo APP_VERSION; ?>"></script>
 		<script src="/js/linkify4.min.js?v=<?php echo APP_VERSION; ?>"></script>
 		<script src="/js/linkify-element.min.js?v=<?php echo APP_VERSION; ?>"></script>

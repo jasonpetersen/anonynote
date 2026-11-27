@@ -25,7 +25,6 @@ define("PAGEDESC", $locale["credits"]["meta_desc"]);
 			<h2>Frameworks, libraries &amp; plugins</h2>
 			<p>It takes a village, as the saying goes.</p>
 			<p><a href="https://sortablejs.github.io/Sortable/" target="_blank">SortableJS</a> provides the drag-and-drop functionality that lets you reorder your notes.</p>
-			<p><a href="https://animejs.com/" target="_blank">AnimeJS</a> is a lightweight JavaScript animation library that really jazzes things up.</p>
 			<p>Those notepad permalinks are courtesy of <a href="https://sqids.org/" target="_blank">Sqids</a> (formerly Hashids).</p>
 			<p><a href="https://linkify.js.org/" target="_blank">Linkify</a> is a straightforward JavaScript library that is hard at work turning all of your plain-text URLs into clickable hyperlinks.</p>
 			<p>Google's <a href="https://developer.chrome.com/docs/workbox/" target="_blank">Workbox</a> is used for offline file caching, making Anonynote a fully functional Progressive Web App even without an internet connection.</p>

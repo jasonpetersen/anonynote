@@ -60,10 +60,7 @@ body[data-theme="2"] {/* THEME 2 (DESERT SUNSET) */
 	opacity: 0;
 	visibility: hidden;
 	background-color: var(--bg-page);
-	-webkit-transition: all 0.5s ease-in-out;
-	-moz-transition: all 0.5s ease-in-out;
-	-o-transition: all 0.5s ease-in-out;
-	transition: all 0.5s ease-in-out;
+	/* animated by anim()/animToggle() in main.js (Web Animations API), not a CSS transition */
 }
 
 #user-lock.display {
@@ -189,10 +186,7 @@ body[data-offline-mode="3"] #header #app-header-wrapper #offline-button {
 	-moz-transform: scale(0);
 	-o-transform: scale(0);
 	transform: scale(0);
-	-webkit-transition: -webkit-transform 0.2s linear;
-	-moz-transition: -moz-transform 0.2s linear;
-	-o-transition: -o-transform 0.2s linear;
-	transition: transform 0.2s linear;
+	/* animated by anim()/animToggle() in main.js (Web Animations API), not a CSS transition */
 }
 
 #header #app-header-wrapper #icon-status.display {
@@ -215,7 +209,8 @@ body[data-offline-mode="2"] #header #app-header-wrapper #icon-status {
 
 #popup-status {
 	position: fixed;
-	bottom: -80px;
+	bottom: 0;
+	transform: translateY(80px);
 	opacity: 0;
 	visibility: hidden;
 	overflow: auto;
@@ -226,14 +221,11 @@ body[data-offline-mode="2"] #header #app-header-wrapper #icon-status {
 	font-size: 18px;
 	text-align: center;
 	z-index: 8000;
-	-webkit-transition: all 0.5s ease-in-out;
-	-moz-transition: all 0.5s ease-in-out;
-	-o-transition: all 0.5s ease-in-out;
-	transition: all 0.5s ease-in-out;
+	/* animated by anim()/animToggle() in main.js (Web Animations API), not a CSS transition */
 }
 
 #popup-status.show {
-	bottom: 0;
+	transform: translateY(0);
 	opacity: 1;
 	visibility: visible;
 }
@@ -388,8 +380,7 @@ body[data-offline-mode="2"] #header #app-header-wrapper #icon-status {
 	opacity: 0;
 	-webkit-transform: translateZ(0) translateY(30vh);
 	transform: translateZ(0) translateY(30vh);
-	/* the opening slide/fade is animated in modalToggle() with element.animate(); a CSS transition
-	   here is skipped by iOS Safari on notepad pages */
+	/* animated by anim()/animToggle() in main.js (Web Animations API), not a CSS transition */
 }
 
 #modal.display #modal-window {
@@ -673,7 +664,7 @@ body[data-offline-mode="2"] #header #app-header-wrapper #icon-status {
 #recent-notepads {
 	overflow: hidden;
 	max-height: 0px;
-	transition: max-height 0.2s ease-out;
+	/* animated by anim()/animToggle() in main.js (Web Animations API), not a CSS transition */
 }
 
 #recent-notepads button {
@@ -1252,10 +1243,7 @@ body[data-offline-mode="2"] #lock-button-wrapper {
 	-moz-transform: scale(0);
 	-o-transform: scale(0);
 	transform: scale(0);
-	-webkit-transition: -webkit-transform 0.2s linear;
-	-moz-transition: -moz-transform 0.2s linear;
-	-o-transition: -o-transform 0.2s linear;
-	transition: transform 0.2s linear;
+	/* animated by anim()/animToggle() in main.js (Web Animations API), not a CSS transition */
 }
 
 #notepad-table .col-4.tools-disp .note-tool-btns button {
@@ -1547,10 +1535,7 @@ body[data-offline-mode="2"] #lock-button-wrapper {
 	z-index: 5000;
 	opacity: 0;
 	visibility: hidden;
-	-webkit-transition: opacity 0.4s linear, visibility 0.4s linear;
-	-moz-transition: opacity 0.4s linear, visibility 0.4s linear;
-	-o-transition: opacity 0.4s linear, visibility 0.4s linear;
-	transition: opacity 0.4s linear, visibility 0.4s linear;
+	/* animated by anim()/animToggle() in main.js (Web Animations API), not a CSS transition */
 }
 
 #sticky-buttons button {
@@ -1609,10 +1594,7 @@ body.noscroll #sticky-buttons {
 #sticky-buttons-expand-group {
 	opacity: 0;
 	visibility: hidden;
-	-webkit-transition: all 0.4s linear;
-	-moz-transition: all 0.4s linear;
-	-o-transition: all 0.4s linear;
-	transition: all 0.4s linear;
+	/* animated by anim()/animToggle() in main.js (Web Animations API), not a CSS transition */
 }
 
 #sticky-buttons-expand-group.display {
@@ -1952,10 +1934,7 @@ body.noscroll #sticky-buttons {
 	padding: 20px;
 	border-radius: var(--radius);
 	box-shadow: 0 4px 16px rgba(0,0,0,0.4);
-	-webkit-transition: opacity 0.3s linear;
-	-moz-transition: opacity 0.3s linear;
-	-o-transition: opacity 0.3s linear;
-	transition: opacity 0.3s linear;
+	/* animated by anim()/animToggle() in main.js (Web Animations API), not a CSS transition */
 }
 
 .pp-popup.pp-open {
@@ -1989,11 +1968,6 @@ body.noscroll #sticky-buttons {
 	-moz-transform: scale(1);
 	-o-transform: scale(1);
 	transform: scale(1);
-	-webkit-transition: -webkit-transform 0.4s cubic-bezier(.47,1.64,.41,.8);
-	-moz-transition: -moz-transform 0.4s cubic-bezier(.47,1.64,.41,.8);
-	-o-transition: -o-transform 0.4s cubic-bezier(.47,1.64,.41,.8);
-	transition: transform 0.4s cubic-bezier(.47,1.64,.41,.8);
-	transition-delay: 0.2s;
 }
 
 .pp-swatch {
