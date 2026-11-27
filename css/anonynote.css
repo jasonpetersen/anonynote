@@ -388,10 +388,8 @@ body[data-offline-mode="2"] #header #app-header-wrapper #icon-status {
 	opacity: 0;
 	-webkit-transform: translateZ(0) translateY(30vh);
 	transform: translateZ(0) translateY(30vh);
-	-webkit-transition: opacity 0.4s ease-out, -webkit-transform 0.4s ease-out;
-	-moz-transition: opacity 0.4s ease-out, -moz-transform 0.4s ease-out;
-	-o-transition: opacity 0.4s ease-out, -o-transform 0.4s ease-out;
-	transition: opacity 0.4s ease-out, transform 0.4s ease-out;
+	/* the opening slide/fade is animated in modalToggle() with element.animate(); a CSS transition
+	   here is skipped by iOS Safari on notepad pages */
 }
 
 #modal.display #modal-window {
