@@ -54,8 +54,8 @@ CASES = [
     ("/favicon.ico", {}, "redirect"),
     ("/img/favicon.ico", {}, "redirect"),
     ("/css/main.css", {}, "static"),
-    ("/js/anonynote.js", {}, "static"),
-    ("/locales/en-US.json", {}, "static"),
+    ("/js/anonynote.js", {}, "served"),  # changed for Sync v2: served, not byte-identical
+    ("/locales/en-US.json", {}, "served"),  # sync strings changed for Sync v2
     ("/site.webmanifest", {}, "static"),
     ("/favicons/favicon.ico", {}, "static"),
     ("/img/headshot.jpg", {}, "static"),
@@ -71,8 +71,15 @@ def fetch(hostport, path, headers):
     return r.status, {k.lower(): v for k, v in r.getheaders()}, body
 
 
+# Deliberate additions in the Worker's pages (removed before comparing).
+WORKER_ADDITIONS = ['\t\t<script src="/js/sync.js?v=VERSION"></script>\n']  # Sync v2 (7.0.0)
+
+
 def normalise(text, port, version):
-    return text.replace(f"localhost:{port}", "HOST").replace(version, "VERSION")
+    text = text.replace(f"localhost:{port}", "HOST").replace(version, "VERSION")
+    for extra in WORKER_ADDITIONS:
+        text = text.replace(extra, "")
+    return text
 
 
 def main():
@@ -93,7 +100,7 @@ def main():
             problems.append(f"status PHP {ps} vs Worker {ws}")
         pct = (ph.get("content-type") or "").lower().replace(" ", "")
         wct = (wh.get("content-type") or "").lower().replace(" ", "")
-        if mode not in ("redirect", "static") and pct.split(";")[0] != wct.split(";")[0]:
+        if mode not in ("redirect", "static", "served") and pct.split(";")[0] != wct.split(";")[0]:
             problems.append(f"content-type PHP {pct!r} vs Worker {wct!r}")
         for h, v in SECURITY.items():
             if wh.get(h) != v:
@@ -104,6 +111,9 @@ def main():
             pl, wl = re.sub(r"^https?://HOST", "", pl), re.sub(r"^https?://HOST", "", wl)
             if pl != wl:
                 problems.append(f"Location PHP {pl!r} vs Worker {wl!r}")
+        elif mode == "served":
+            if not wb:
+                problems.append("empty body")
         elif mode == "static":
             if pb != wb:
                 problems.append(f"bytes differ ({len(pb)} vs {len(wb)})")

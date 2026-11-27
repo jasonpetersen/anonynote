@@ -88,8 +88,7 @@
 			"disabled_sys": "Connessione ristabilita. Modalità offline disattivata."
 		},
 		"sync": {
-			"already": "Tutti i dati locali sono già sincronizzati. Modalità offline disattivata.",
-			"error": "Sincronizzazione non riuscita. Errore di connessione. Modalità offline ancora attiva."
+			"restored": "Ripristinate {n} note che avevi modificato dopo che erano state eliminate su un altro dispositivo."
 		}
 	},
 	"modal": {
@@ -110,20 +109,9 @@
 			"purge_idb": "Svuota database locale"
 		},
 		"sync": {
-			"dialog": {
-				"prompt": "Sei di nuovo online. Vuoi sincronizzare le modifiche offline con il server remoto?",
-				"prompt_warning": "Dopo una sincronizzazione riuscita, l'applicazione verrà ricaricata.",
-				"sync_confirm": "Sincronizza i miei dati",
-				"sync_decline": "Rimani in modalità offline"
-			},
-			"error": {
-				"prompt": "Si sono verificati errori critici durante la sincronizzazione dei dati",
-				"prompt_detail": "Esamina i dettagli qui sotto. Se scegli di sincronizzare comunque, alcuni o tutti i tuoi dati verranno eliminati. In alternativa, puoi annullare ora e correggere i problemi prima di riprovare.",
-				"override": "Sincronizza comunque",
-				"npnamefail": "Questo taccuino non può essere creato perché ne esiste già uno con lo stesso nome. Se procedi, l'intero taccuino verrà eliminato. Annulla e prova a rinominarlo.",
-				"nprenamefail": "Questo taccuino non può essere rinominato perché un altro taccuino ha già questo nome. Se procedi, verrà mantenuto il nome precedente. Puoi annullare e provare a rinominarlo.",
-				"hashfail": "Si è verificato un errore critico. Contattaci se il problema persiste. Se procedi, tutte le tue modifiche in questo taccuino verranno eliminate.",
-				"findfail": "Questo taccuino non esiste più. Se procedi, tutte le tue modifiche in questo taccuino verranno eliminate."
+			"renamed": {
+				"prompt": "Alcuni taccuini sono stati rinominati",
+				"prompt_detail": "Questi nomi erano già in uso quando le tue modifiche sono state sincronizzate, quindi è stato aggiunto un numero per tenere separate le tue note."
 			}
 		},
 		"error": {

@@ -88,8 +88,7 @@
 			"disabled_sys": "Connection re-established. Offline mode disabled."
 		},
 		"sync": {
-			"already": "All local data is already synced. Offline Mode disabled.",
-			"error": "Sync failed. Connection error. Still operating in Offline Mode."
+			"restored": "Restored {n} note(s) you had edited after they were deleted on another device."
 		}
 	},
 	"modal": {
@@ -110,20 +109,9 @@
 			"purge_idb": "Purge Local Database"
 		},
 		"sync": {
-			"dialog": {
-				"prompt": "You are now online. Would you like to sync offline changes to the remote server?",
-				"prompt_warning": "After a successful synchronization, the application will reload.",
-				"sync_confirm": "Sync my data",
-				"sync_decline": "Return to Offline Mode"
-			},
-			"error": {
-				"prompt": "Critical error(s) occurred during data sync",
-				"prompt_detail": "Please review the details below. If you choose to sync anyway, some or all of your data will be discarded. Alternatively, you may cancel now and fix these issues before attempting to sync again.",
-				"override": "Sync anyway",
-				"npnamefail": "This notepad cannot be created because the notepad name already exists. If you proceed, the entire notepad will be discarded. Please cancel and try renaming the notepad to something else.",
-				"nprenamefail": "This notepad cannot be renamed because another notepad already has this name. If you proceed, the previous notepad name will be retained. You may cancel and try renaming the notepad to something else.",
-				"hashfail": "A critical error has occurred. Please contact us if this problem persists. If you proceed, all of your changes in this notepad will be discarded.",
-				"findfail": "This previously existing notepad no longer exists. If you proceed, all of your changes in this notepad will be discarded."
+			"renamed": {
+				"prompt": "Some notepads were renamed",
+				"prompt_detail": "These names were already taken when your changes synced, so a number was added to keep your notes separate."
 			}
 		},
 		"error": {

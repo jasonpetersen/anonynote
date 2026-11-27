@@ -88,8 +88,7 @@
 			"disabled_sys": "Conexión restablecida. Modo sin conexión desactivado."
 		},
 		"sync": {
-			"already": "Todos los datos locales ya están sincronizados. Modo sin conexión desactivado.",
-			"error": "Error al sincronizar. Problema de conexión. Continúas en modo sin conexión."
+			"restored": "Se restauraron {n} nota(s) que editaste y que se habían eliminado en otro dispositivo."
 		}
 	},
 	"modal": {
@@ -110,20 +109,9 @@
 			"purge_idb": "Vaciar base de datos local"
 		},
 		"sync": {
-			"dialog": {
-				"prompt": "Ahora estás en línea. ¿Quieres sincronizar los cambios del modo sin conexión con el servidor?",
-				"prompt_warning": "Tras una sincronización exitosa, la aplicación se recargará.",
-				"sync_confirm": "Sincronizar mis datos",
-				"sync_decline": "Volver al modo sin conexión"
-			},
-			"error": {
-				"prompt": "Se produjeron errores críticos durante la sincronización",
-				"prompt_detail": "Revisa los detalles a continuación. Si decides sincronizar de todas formas, parte o todos tus datos se perderán. También puedes cancelar ahora y corregir estos problemas antes de volver a intentarlo.",
-				"override": "Sincronizar de todas formas",
-				"npnamefail": "Este bloc de notas no puede crearse porque el nombre ya existe. Si continúas, el bloc de notas completo se descartará. Cancela e intenta con otro nombre.",
-				"nprenamefail": "Este bloc de notas no puede renombrarse porque ya existe otro con ese nombre. Si continúas, se conservará el nombre anterior. Puedes cancelar e intentar con otro nombre.",
-				"hashfail": "Se produjo un error crítico. Contáctanos si el problema persiste. Si continúas, todos tus cambios en este bloc de notas se perderán.",
-				"findfail": "Este bloc de notas ya no existe. Si continúas, todos tus cambios se perderán."
+			"renamed": {
+				"prompt": "Algunos blocs de notas cambiaron de nombre",
+				"prompt_detail": "Estos nombres ya estaban en uso cuando se sincronizaron tus cambios, así que se agregó un número para mantener tus notas separadas."
 			}
 		},
 		"error": {

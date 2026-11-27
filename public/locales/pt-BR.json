@@ -88,8 +88,7 @@
 			"disabled_sys": "Conexão restaurada. Modo offline desativado."
 		},
 		"sync": {
-			"already": "Todos os dados locais já estão sincronizados. Modo offline desativado.",
-			"error": "Falha na sincronização. Erro de conexão. Você ainda está no modo offline."
+			"restored": "{n} nota(s) que você editou tinham sido excluídas em outro dispositivo e foram restauradas."
 		}
 	},
 	"modal": {
@@ -110,20 +109,9 @@
 			"purge_idb": "Limpar banco de dados local"
 		},
 		"sync": {
-			"dialog": {
-				"prompt": "Você está de volta online. Deseja sincronizar as alterações feitas offline com o servidor?",
-				"prompt_warning": "Após uma sincronização bem-sucedida, o aplicativo será recarregado.",
-				"sync_confirm": "Sincronizar meus dados",
-				"sync_decline": "Continuar no modo offline"
-			},
-			"error": {
-				"prompt": "Ocorreram erros críticos durante a sincronização dos dados",
-				"prompt_detail": "Veja os detalhes abaixo. Se continuar com a sincronização, alguns ou todos os seus dados poderão ser perdidos. Você também pode cancelar agora e corrigir os problemas antes de tentar novamente.",
-				"override": "Sincronizar mesmo assim",
-				"npnamefail": "Este bloco de notas não pode ser criado porque o nome já existe. Continuar descartará o bloco de notas inteiro. Cancele e tente outro nome.",
-				"nprenamefail": "Este bloco de notas não pode ser renomeado porque outro bloco de notas já usa esse nome. Continuar manterá o nome original. Você pode cancelar e tentar outro nome.",
-				"hashfail": "Ocorreu um erro crítico. Se o problema persistir, entre em contato conosco. Continuar descartará todas as suas alterações neste bloco de notas.",
-				"findfail": "Este bloco de notas não existe mais. Continuar descartará todas as suas alterações."
+			"renamed": {
+				"prompt": "Alguns blocos de notas foram renomeados",
+				"prompt_detail": "Estes nomes já estavam em uso quando suas alterações foram sincronizadas, então um número foi adicionado para manter suas notas separadas."
 			}
 		},
 		"error": {

@@ -37,10 +37,9 @@ let idbVersion;// holds the current database version number
 let notepadIdLocal;// number; if in notepad location, holds that notepad local ID
 let offlineState = 0;// 0 = offline mode off (default); 1 = offline mode on; 2 = offline mode on by user choice; 3 = unavailable (no IDB support)
 let localPadCounter = 0;// local notepad counter; default to 0, unless later pulled from an IndexedDB stored value
-let localNoteCounter = 0;// local note counter; default to 0, unless later pulled from an IndexedDB stored value
+let localNoteCounter = 0;// unused since 7.0.0 (note local IDs are random, see newLocalId() in sync.js); kept in the snapshot for older data
 let _storedLang = localStorage.getItem('_language');
 let langCode = (_storedLang && (typeof availableLangs !== 'undefined') && (_storedLang in availableLangs)) ? _storedLang : 'en-US';// current language code
-let globalSync = true;// boolean; set to false if anything at all is out-of-sync between IndexedDB and MySQL
 const _storedTheme = localStorage.getItem('_theme');
 let currentTheme;
 if (_storedTheme !== null && themeRegistry[parseInt(_storedTheme)] !== undefined) {
@@ -67,7 +66,6 @@ let statusComplete = 1;// boolean (1 or 0); indicates whether the statusQueue is
 let npLaunchFail;// boolean; set to true if there was a failed attempt to launch directly to a notepad page
 let appLoc = "home";// holds the current application location (home, notepad, or edit); "home" by default
 let appLaunched = false;// boolean; set to true when the application is finished prepping and actually running
-let actionQueue = [];// array; for temporary storage, used in the delay and execution of IDB puts
 let quickAddFocusOut = void 0;// holds a timer from the setTimeout() function
 let _renameSaving = false;// boolean; guard to prevent concurrent rename save calls (focusout + Enter can both trigger save)
 let notepadSortable = null;// holds the SortableJS instance for the notepad
@@ -312,29 +310,20 @@ function setOfflineState(userSystem, num, override) {
 				break;
 		}
 	}
-	// if we weren't online, but now we are -- and there's any data out of sync -- revert this change and bring up the sync modal now
-	// or, if the application is still launching, flag the sync modal to appear later, right as the splash screen is cleared
-	if ((originalState != 0) && (offlineState == 0) && (globalSync == false)) {
-		offlineState = originalState;
-		if (appLaunched == true) {
-			syncModal("dialog");
-		} else {
-			window.syncOnLaunch = true;
-		}
-	} else {
-		// otherwise, commit the change to DOM attribute and IndexedDB
-		document.body.setAttribute('data-offline-mode', offlineState);
-		idbSnapshotUpdate("conn");
-		// convey messaging via pop ups
-		if (offlineState == 0) {
-			if (userSystem == "user") popupMsg(locale.popup.offline.disabled_user, "green");
-			if (userSystem == "system") popupMsg(locale.popup.offline.disabled_sys, "green");
-		} else if (offlineState == 1) {
-			popupMsg(locale.popup.offline.enabled_sys, "red");
-		} else if (offlineState == 2) {
-			popupMsg(locale.popup.offline.enabled_user, "red");
-		}
+	// commit the change to DOM attribute and IndexedDB
+	document.body.setAttribute('data-offline-mode', offlineState);
+	idbSnapshotUpdate("conn");
+	// convey messaging via pop ups
+	if (offlineState == 0) {
+		if (userSystem == "user") popupMsg(locale.popup.offline.disabled_user, "green");
+		if (userSystem == "system") popupMsg(locale.popup.offline.disabled_sys, "green");
+	} else if (offlineState == 1) {
+		popupMsg(locale.popup.offline.enabled_sys, "red");
+	} else if (offlineState == 2) {
+		popupMsg(locale.popup.offline.enabled_user, "red");
 	}
+	// back online: deliver whatever is waiting in the outbox
+	if (offlineState == 0) outboxKick();
 	return offlineState;
 }
 
@@ -372,10 +361,9 @@ function idbInit() {
 			idbBuild();
 		} else {
 			// any other version, pull stored variables
-			idbGetAll(os).then(function(snapshotArray) {
+			idbPrepareOutbox().then(function() { return idbGetAll(os); }).then(function(snapshotArray) {// first, upgrade to the outbox (Sync v2) if needed
 				for (let s=0; s<snapshotArray.length; s++) {
 					if (snapshotArray[s]["entry"] == "conn") offlineState = snapshotArray[s]["offline"];
-					if (snapshotArray[s]["entry"] == "sync") globalSync = Boolean(snapshotArray[s]["synced"]);
 					if (snapshotArray[s]["entry"] == "count") {
 						localPadCounter = snapshotArray[s]["padCount"];
 						localNoteCounter = snapshotArray[s]["noteCount"];
@@ -400,7 +388,7 @@ function idbInit() {
 								'npdesc': catalogArray[c]["npdesc"],
 								'lastEdit': catalogArray[c]["lastEdit"],
 								'lastOpen': catalogArray[c]["lastOpen"],
-								'synced': catalogArray[c]["synced"]
+								'cid': catalogArray[c]["cid"]
 							}
 						}
 						let cycles = 0;
@@ -416,8 +404,7 @@ function idbInit() {
 										'isChecked': notesArray[n]["isChecked"],
 										'text': notesArray[n]["text"],
 										'lastEdit': notesArray[n]["lastEdit"],
-										'deleted': notesArray[n]["deleted"],
-										'synced': notesArray[n]["synced"]
+										'cid': notesArray[n]["cid"]
 									}
 								}
 								if (cycles == catalogArray.length) {
@@ -449,16 +436,15 @@ function idbInit() {
 			catalogOS.createIndex('lastEdit', 'lastEdit', {unique: false});
 			catalogOS.createIndex('lastOpen', 'lastOpen', {unique: false});
 			catalogOS.createIndex('synced', 'synced', {unique: false});
+			db.createObjectStore('outbox', {keyPath: 'key'});// Sync v2: changes waiting to be sent (see sync.js)
 		}});
 		dbPromise.then(function(db) {
 			let tx = db.transaction(os, 'readwrite');
 			let store = tx.objectStore(os);
 			let itemConn = { entry: "conn", offline: offlineState };
 			let itemCount = { entry: "count", padCount: localPadCounter, noteCount: localNoteCounter };
-			let itemSync = { entry: "sync", synced: (globalSync) ? 1 : 0 };
 			store.put(itemConn);
 			store.put(itemCount);
-			store.put(itemSync);
 			db.close();
 			return tx.done;
 		}).then(function() {
@@ -490,7 +476,6 @@ function idbSnapshotUpdate(whichEntry) {
 		case "pos":   item = { entry: "pos",   loc: appLoc, npidLocal: notepadIdLocal, scrollPos: window.scrollY }; verbiage = "position";      break;
 		case "count": item = { entry: "count", padCount: localPadCounter, noteCount: localNoteCounter };            verbiage = "counters";      break;
 		case "conn":  item = { entry: "conn",  offline: offlineState };                                             verbiage = "offline state"; break;
-		case "sync":  item = { entry: "sync",  synced: (globalSync) ? 1 : 0 };                                      verbiage = "data sync";     break;
 		default: return;
 	}
 	let dbPromise = idb.openDB(idbDB);
@@ -517,7 +502,7 @@ function idbCatalogUpdate() {
 		npdesc: catalog[notepadIdLocal]["npdesc"],
 		lastEdit: catalog[notepadIdLocal]["lastEdit"],
 		lastOpen: catalog[notepadIdLocal]["lastOpen"],
-		synced: catalog[notepadIdLocal]["synced"]
+		cid: catalog[notepadIdLocal]["cid"]
 	};
 	let dbPromise = idb.openDB(idbDB);
 	return dbPromise.then(function(db) {
@@ -530,112 +515,6 @@ function idbCatalogUpdate() {
 		console.log('Notepad details updated to catalog object store:', item);
 		return item;
 	});
-}
-
-// update one or all notes in the current IndexedDB notepad object store
-function idbNoteUpdate(whichTar) {
-	if (!idbSupport) return;
-	let os = notepadIdLocal;
-	let thisTarget, items, item;
-	if (whichTar == "all") {
-		items = [];
-		for (let n in notepads[os]) {
-			thisTarget = { "idLocal": Number(n) };
-			items.push(Object.assign({}, thisTarget, notepads[os][n]));
-		}
-	} else {
-		thisTarget = { "idLocal": whichTar };
-		item = Object.assign({}, thisTarget, notepads[os][whichTar]);
-	}
-	let dbPromise = idb.openDB(idbDB);
-	return dbPromise.then(function(db) {
-		let tx = db.transaction(os, 'readwrite');
-		let store = tx.objectStore(os);
-		if (whichTar == "all") {
-			items.forEach(function(item) { store.put(item); });
-		} else {
-			store.put(item);
-		}
-		db.close();
-		return tx.done;
-	}).then(function() {
-		if (whichTar == "all") {
-			console.log(`All notes in object store "${os}" updated:`, items);
-			return items;
-		} else {
-			console.log(`Note ${whichTar} in object store "${os}" updated:`, item);
-			return item;
-		}
-	});
-}
-
-// delete one or all notes in the current IndexedDB notepad object store
-function idbNoteDelete(whichTar) {
-	if (!idbSupport) return;
-	let os = notepadIdLocal;
-	let dbPromise = idb.openDB(idbDB);
-	return dbPromise.then(function(db) {
-		let tx = db.transaction(os, 'readwrite');
-		let store = tx.objectStore(os);
-		if (whichTar == "all") {
-			store.clear();
-		} else {
-			store.delete(whichTar);
-		}
-		db.close();
-		return tx.done;
-	}).then(function() {
-		if (whichTar == "all") {
-			console.log(`All notes deleted from the "${os}" object store.`);
-		} else {
-			console.log(`Note ${whichTar} deleted from the "${os}" object store.`);
-		}
-		return true;
-	});
-}
-
-// clear notepad IndexedDB object store (if exists) and do a full refresh with a MySQL-gotten array
-function idbNotepadRefresh(dataArray) {
-	if (!idbSupport) return;
-	let os = notepadIdLocal;
-	let osCheckPromise = idb.openDB(idbDB);
-	return osCheckPromise.then(function(db) {
-		let osInDB = (db.objectStoreNames.contains(os) ? true : false);
-		db.close();
-		if (!osInDB) {
-			return idbCreateNotepadOS(os).then(function() { return arrayAddProceed(); });
-		} else {
-			console.log(`Object store "${os}" already exists. Proceeding to purge.`);
-			return clearOS().then(function() { return arrayAddProceed(); });
-		}
-	});
-	function clearOS() {
-		let dbPromise = idb.openDB(idbDB);
-		return dbPromise.then(function(db) {
-			let tx = db.transaction(os, 'readwrite');
-			let store = tx.objectStore(os);
-			store.clear();
-			db.close();
-			return tx.done;
-		}).then(function() {
-			console.log(`All items purged from the "${os}" object store.`);
-			return true;
-		});
-	}
-	function arrayAddProceed() {
-		if (typeof dataArray === 'undefined') return true;// there aren't any notes to add
-		let dbPromise = idb.openDB(idbDB);
-		return dbPromise.then(function(db) {
-			let tx = db.transaction(os, 'readwrite');
-			let store = tx.objectStore(os);
-			for (let n=0; n<dataArray.length; n++) { store.put(dataArray[n]); }
-			db.close();
-			return tx.done;
-		}).then(function() {
-			console.log(`All notes added to the "${os}" object store. Values:`, dataArray);
-			return true;
-		});
-	}
 }
 
 // create a new IndexedDB object store for the specified local notepad ID
@@ -655,46 +534,6 @@ function idbCreateNotepadOS(osNum) {
 	return dbPromise.then(function(db) {
 		db.close();
 		console.log(`Object store "${osNum}" created.`);
-		return true;
-	});
-}
-
-// after a successful sync: update catalog entries with server-assigned data and clear all note stores
-// preserves catalog (and lastOpen timestamps) while wiping stale note data
-function idbSyncWipe(postData) {
-	if (!idbSupport) return Promise.resolve();
-	// patch in-memory catalog: assign new hashes for newly synced notepads, mark all as synced
-	for (let npid in catalog) {
-		if (!catalog[npid]["nphash"] && postData[npid] && postData[npid]["nphash"]) {
-			catalog[npid]["nphash"] = postData[npid]["nphash"];
-		}
-		catalog[npid]["synced"] = 1;
-	}
-	// open IDB and in one transaction: update catalog entries, clear all note stores
-	return idb.openDB(idbDB).then(function(db) {
-		let noteStores = Array.from(db.objectStoreNames).filter(function(name) { return !isNaN(name); });
-		let tx = db.transaction(['catalog', ...noteStores], 'readwrite');
-		let catalogStore = tx.objectStore('catalog');
-		for (let npid in catalog) {
-			catalogStore.put({
-				npidLocal: Number(npid),
-				npname: catalog[npid]["npname"],
-				nphash: catalog[npid]["nphash"],
-				npdesc: catalog[npid]["npdesc"],
-				lastEdit: catalog[npid]["lastEdit"],
-				lastOpen: catalog[npid]["lastOpen"],
-				synced: catalog[npid]["synced"]
-			});
-		}
-		noteStores.forEach(function(name) { tx.objectStore(name).clear(); });
-		db.close();
-		return tx.done;
-	}).then(function() {
-		globalSync = true;
-		offlineState = 0;// ensure the app reloads in online mode after sync
-		return Promise.all([idbSnapshotUpdate("sync"), idbSnapshotUpdate("conn")]);
-	}).then(function() {
-		console.log('IDB sync wipe complete: catalog preserved, note stores cleared.');
 		return true;
 	});
 }
@@ -896,20 +735,20 @@ function prepLaunchState() {
 					if (postData["result"] == "success") {
 						// that notepad was found in the remote database: proceed with setting variables
 						appLoc = "notepad";
-						for (let k in catalog) {
-							if (catalog[k]["npname"] == postData.npname) notepadIdLocal = Number(k);
+						for (let k in catalog) {// match on the hash: names change, a notepad's hash never does
+							if (catalog[k]["nphash"] === notepadHash) notepadIdLocal = Number(k);
 						}
 						if (typeof notepadIdLocal === 'undefined') {
 							localPadCounter++;
 							notepadIdLocal = localPadCounter;
 							idbSnapshotUpdate("count");
+							catalog[notepadIdLocal] = {};
 						}
-						catalog[notepadIdLocal] = {
-							'npname': postData.npname,
-							'nphash': notepadHash,
-							'npdesc': ((postData.npdesc == "") || (postData.npdesc == null) || (typeof postData.npdesc === 'undefined')) ? void 0 : postData.npdesc,
-							'lastEdit': postData.lastEdit,
-							'synced': 1
+						catalog[notepadIdLocal]['nphash'] = notepadHash;
+						if (!hasPendingPad(notepadIdLocal)) {// a rename or description still waiting to be sent wins until it is
+							catalog[notepadIdLocal]['npname'] = postData.npname;
+							catalog[notepadIdLocal]['npdesc'] = ((postData.npdesc == "") || (postData.npdesc == null) || (typeof postData.npdesc === 'undefined')) ? void 0 : postData.npdesc;
+							catalog[notepadIdLocal]['lastEdit'] = postData.lastEdit;
 						}
 					} else {
 						// there was an error of one kind or another: flag the error and bail
@@ -962,10 +801,7 @@ function prepLaunchState() {
 function splashHandler(toggle) {
 	switch (toggle) {
 		case "clear":
-			if (window.syncOnLaunch == true) {// if the offline state changed during the application launch, bring up the sync modal
-				window.syncOnLaunch = void 0;
-				syncModal("dialog");
-			}
+			outboxKick();// deliver anything left in the outbox from an earlier session
 			document.body.classList.remove("noscroll"); {
 			const _splash = document.getElementById('splash');
 			_splash.innerHTML = '';
@@ -983,64 +819,6 @@ function splashHandler(toggle) {
 }
 
 //** STATUS & INDICATORS **//
-
-// used to limit IDB function puts for quick transactions that are likely to succeed
-function npCommitHandler(toggle, sync, ts) {
-	if (toggle == "offline") {
-		recheckInternet(15, 4);// if the internet connection is poor or nonexistent, check it again
-		idbCatalogUpdate();
-		if (sync) {
-			globalSync = false;
-			idbSnapshotUpdate("sync");
-		}
-	} else if (typeof actionQueue[ts] === 'undefined') {
-		actionQueue[ts] = setTimeout(function () {
-			idbCatalogUpdate();
-			if (sync) {
-				globalSync = false;
-				idbSnapshotUpdate("sync");
-			}
-		}, funcThrottle);
-	} else {
-		clearTimeout(actionQueue[ts]);
-		idbCatalogUpdate();
-		if ((sync) && (!globalSync)) {
-			globalSync = true;
-			idbSnapshotUpdate("sync");
-		}
-	}
-}
-
-function noteCommitHandler(toggle, whichid, sync, ts, option) {
-	switch (toggle) {
-		case "offline":
-			recheckInternet(15, 4);// if the internet connection is poor or nonexistent, check it again
-			if ((sync) && (option == "delete")) { idbNoteDelete(whichid); } else { idbNoteUpdate(whichid);	}
-			if (sync) {
-				globalSync = false;
-				idbSnapshotUpdate("sync");
-			}
-			break;
-		case "delay":
-			actionQueue[ts] = setTimeout(function () {
-				if ((sync) && (option == "delete")) { idbNoteDelete(whichid); } else { idbNoteUpdate(whichid);	}
-				if (sync) {
-					globalSync = false;
-					idbSnapshotUpdate("sync");
-				}
-			}, funcThrottle);
-			break;
-		case "resolve":
-			clearTimeout(actionQueue[ts]);
-		case "now":
-			if ((sync) && (option == "delete")) { idbNoteDelete(whichid); } else { idbNoteUpdate(whichid);	}
-			if ((sync) && (!globalSync)) {
-				globalSync = true;
-				idbSnapshotUpdate("sync");
-			}
-			break;
-	}
-}
 
 // update menu bar status indicator icon
 function statusIndicator(toggle) {
@@ -1269,28 +1047,28 @@ function findNotepadByName(pad) {
 				if (postData["result"] == "is-empty") {
 					errorModal();
 				} else {
-					for (let k in catalog) {
-						if (catalog[k]["npname"] === postData.npname) notepadIdLocal = Number(k);
+					for (let k in catalog) {// match on the hash: names change, a notepad's hash never does
+						if (catalog[k]["nphash"] === postData.nphash) notepadIdLocal = Number(k);
 					}
 					if (typeof notepadIdLocal === 'undefined') {
 						localPadCounter++;
 						notepadIdLocal = localPadCounter;
 						idbSnapshotUpdate("count");
+						catalog[notepadIdLocal] = {};
 					}
-					catalog[notepadIdLocal] = {
-						'npname': postData.npname,
-						'nphash': postData.nphash,
-						'npdesc': ((postData.npdesc == "") || (postData.npdesc == null) || (typeof postData.npdesc === 'undefined')) ? void 0 : postData.npdesc,
-						'lastEdit': postData.lastEdit,
-						'lastOpen': getUnixTimestamp(),
-						'synced': 1
+					catalog[notepadIdLocal]['nphash'] = postData.nphash;
+					catalog[notepadIdLocal]['lastOpen'] = getUnixTimestamp();
+					if (!hasPendingPad(notepadIdLocal)) {// a rename or description still waiting to be sent wins until it is
+						catalog[notepadIdLocal]['npname'] = postData.npname;
+						catalog[notepadIdLocal]['npdesc'] = ((postData.npdesc == "") || (postData.npdesc == null) || (typeof postData.npdesc === 'undefined')) ? void 0 : postData.npdesc;
+						catalog[notepadIdLocal]['lastEdit'] = postData.lastEdit;
 					}
 					idbCatalogUpdate();
 					buildNotepad("forward");
 				}
 			}
 		});
-	} else {// if offline, search IDB catalog; failing to find it, create it
+	} else {// if offline, search IDB catalog; failing to find it, create it here (it reaches the server through the outbox)
 		for (let k in catalog) {
 			if (catalog[k]["npname"] === pad) notepadIdLocal = Number(k);
 		}
@@ -1303,14 +1081,11 @@ function findNotepadByName(pad) {
 				'npdesc': undefined,
 				'lastEdit': getUnixTimestamp(),
 				'lastOpen': getUnixTimestamp(),
-				'synced': 0
+				'cid': newCid()// receipt ID, so a resent creation can't make a second notepad
 			}
-			globalSync = false;
 			notepads[notepadIdLocal] = {};
 			idbSnapshotUpdate("count");
-			idbSnapshotUpdate("sync");
-			idbCatalogUpdate();
-			idbCreateNotepadOS(notepadIdLocal);
+			recordPadChange(notepadIdLocal, 'create', ['name', 'desc']);
 		}
 		buildNotepad("forward");
 	}
@@ -1343,8 +1118,7 @@ function findNotepadByHash(hash) {
 					'nphash': hash,
 					'npdesc': ((postData.npdesc == "") || (postData.npdesc == null) || (typeof postData.npdesc === 'undefined')) ? void 0 : postData.npdesc,
 					'lastEdit': postData.lastEdit,
-					'lastOpen': getUnixTimestamp(),
-					'synced': 1
+					'lastOpen': getUnixTimestamp()
 				};
 				idbCatalogUpdate();
 				buildNotepad("forward");
@@ -1411,7 +1185,14 @@ function returnToNotepad(scrPos, elem) {
 }
 
 function buildNotepad(arg, scrPos, elem) {
-	let hasNotes = false, allNotes = "";
+	let renderFrom = function(records) {
+		let ordered = Object.keys(records).map(function(k) { return [Number(k), records[k]]; })
+			.filter(function(e) { return !e[1]["deleted"]; })
+			.sort(function(a, b) { return b[1]["org"] - a[1]["org"]; });
+		let allNotes = "";
+		ordered.forEach(function(e) { allNotes += rowBuilder(e[0], e[1]["idRemote"], e[1]["color"], e[1]["isChecked"], e[1]["text"]); });
+		buildNotepadRender(arg, scrPos, elem, ordered.length > 0, allNotes);
+	};
 	if ([0, 3].includes(offlineState) && (typeof catalog[notepadIdLocal]["nphash"] !== 'undefined')) {// if online and notepad hash is defined, MySQL query
 		apiFetch({
 			type: "GET",
@@ -1428,52 +1209,24 @@ function buildNotepad(arg, scrPos, elem) {
 					errorModal("manual", locale.modal.error.critical);
 					return;
 				}
-				delete notepads[notepadIdLocal];
-				notepads[notepadIdLocal] = {};
 				let npdescCheck = ((postData["npdesc"] == "") || (postData["npdesc"] == null) || (typeof postData["npdesc"] === 'undefined')) ? void 0 : postData["npdesc"];
-				if ((catalog[notepadIdLocal]["npname"] != postData["npname"]) || (catalog[notepadIdLocal]["npdesc"] != npdescCheck)) {
+				if ((!hasPendingPad(notepadIdLocal)) && ((catalog[notepadIdLocal]["npname"] != postData["npname"]) || (catalog[notepadIdLocal]["npdesc"] != npdescCheck))) {
 					catalog[notepadIdLocal]["npname"] = postData["npname"];
 					catalog[notepadIdLocal]["npdesc"] = npdescCheck;
 					catalog[notepadIdLocal]["lastEdit"] = postData["lastEdit"];
 					idbCatalogUpdate();
 				}
-				if (postData["size"] != 0) {// if there are any notes, parse through them
-					hasNotes = true;
-					let thisTarget;
-					let idbArray = [];
-					for (let i=0; i<postData["size"]; i++) {
-						localNoteCounter++;
-						thisTarget = { "idLocal": localNoteCounter };
-						notepads[notepadIdLocal][localNoteCounter] = { "idRemote": Number(postData[i]["id"]), "org": Number(postData[i]["org"]), "color": Number(postData[i]["color"]), "isChecked": Number(postData[i]["isChecked"]), "text": postData[i]["text"], "lastEdit": Number(postData[i]["lastEdit"]), "deleted": 0, "synced": 1 };
-						idbArray[i] = Object.assign({}, thisTarget, notepads[notepadIdLocal][localNoteCounter]);
-						allNotes += rowBuilder(localNoteCounter, postData[i]["id"], postData[i]["color"], postData[i]["isChecked"], postData[i]["text"]);
-					}
-					idbSnapshotUpdate("count");// update the counter
-					idbNotepadRefresh(idbArray);// refresh (or create) an object store with this notepad's notes
-				} else {
-					idbNotepadRefresh();// give it no parameter so that it will simply create an empty OS or clear an existing one
-				}
-				buildNotepadRender(arg, scrPos, elem, hasNotes, allNotes);
+				let serverNotes = [];
+				for (let i=0; i<postData["size"]; i++) serverNotes.push(postData[i]);
+				// keep notes with changes still waiting in the outbox, so loading can never wipe unsent work
+				idbNotepadMerge(notepadIdLocal, serverNotes).then(function(merged) {
+					notepads[notepadIdLocal] = merged;
+					renderFrom(merged);
+				});
 			}
 		});
 	} else {// if offline, pull from IDB catalog
-		if (Object.keys(notepads[notepadIdLocal]).length > 0) {// if there are any notes, parse through them
-			let orderedNotesObj = {};
-			for (let n in notepads[notepadIdLocal]) {
-				if (notepads[notepadIdLocal][n]["deleted"] == 0) {// discard deleted notes; use org as key to put them in order
-					orderedNotesObj[notepads[notepadIdLocal][n]["org"]] = { "idLocal" : Number(n), "idRemote" : notepads[notepadIdLocal][n]["idRemote"], "color" : notepads[notepadIdLocal][n]["color"], "isChecked" : notepads[notepadIdLocal][n]["isChecked"], "text" : notepads[notepadIdLocal][n]["text"] };
-				}
-			}
-			if (Object.keys(orderedNotesObj).length > 0) {// proceed if there are any non-deleted notes
-				let orderedNotes = Object.entries(orderedNotesObj);// convert to array
-				orderedNotes.reverse();// reverse the array, since we display descending order
-				hasNotes = true;
-				for (let o=0; o<orderedNotes.length; o++) {
-					allNotes += rowBuilder(orderedNotes[o][1]["idLocal"], orderedNotes[o][1]["idRemote"], orderedNotes[o][1]["color"], orderedNotes[o][1]["isChecked"], orderedNotes[o][1]["text"]);
-				}
-			}
-		}
-		buildNotepadRender(arg, scrPos, elem, hasNotes, allNotes);
+		renderFrom(notepads[notepadIdLocal] || {});
 	}
 }
 
@@ -1662,9 +1415,29 @@ function renameNotepad(action) {
 				renameNotepad("cancel");
 				return;
 			}
+			for (let k in catalog) {// another notepad on this device already has that name
+				if ((k != notepadIdLocal) && (catalog[k]["npname"] == proposedName)) {
+					document.getElementById('np-rename-input').classList.add('warning');
+					popupMsg(locale.popup.rename, "red");
+					return;
+				}
+			}
 			_renameSaving = true;
-			// IDB and MySQL updates
-			if ([0, 3].includes(offlineState)) {// if online
+			let applyRename = function(name) {
+				catalog[notepadIdLocal]["npname"] = name;
+				catalog[notepadIdLocal]["lastEdit"] = getUnixTimestamp();
+				document.getElementById('np-rename-input').value = name;
+				fillNotepadName();// replaces the input, which fires its focusout -> save; the guard below is still up, so that returns early
+				_renameSaving = false;
+				stickyButtonsToggle("show");
+				updateState("notepad", "replace");
+			};
+			let queueRename = function() {// via the outbox: works offline; a name taken by then gets a number (and a notice)
+				applyRename(proposedName);
+				recordPadChange(notepadIdLocal, catalog[notepadIdLocal]["nphash"] ? 'update' : 'create', ['name']);
+			};
+			if ([0, 3].includes(offlineState) && catalog[notepadIdLocal]["nphash"] && !hasPendingPad(notepadIdLocal)) {
+				// online: ask the server directly, so a taken name can be corrected on the spot
 				apiFetch({
 					type: "POST",
 					url: "/api/rename-notepad",
@@ -1677,57 +1450,37 @@ function renameNotepad(action) {
 						statusIndicator("process");
 					},
 					success: function(postData) {
+						userControl("open");
 						switch (postData["result"]) {
-							case "is-empty":
-								document.getElementById('np-rename-input').value = formerName;
-								fillNotepadName();
-								errorModal();
-								break;
-							case "hashfail":
-								document.getElementById('np-rename-input').value = formerName;
-								fillNotepadName();
-								errorModal("manual", locale.modal.error.critical);
+							case "success":
+								statusIndicator("success");
+								applyRename(postData.npname);
+								catalog[notepadIdLocal]["lastEdit"] = postData.lastEdit;
+								idbCatalogUpdate();
 								break;
 							case "actionfail":
-								userControl("open");
+								_renameSaving = false;
 								statusIndicator("error");
 								document.getElementById('np-rename-input').classList.add('warning');
 								popupMsg(locale.popup.rename, "red");
 								break;
-							default:
-								userControl("open");
-								statusIndicator("success");
-								catalog[notepadIdLocal]["npname"] = postData.npname;
-								catalog[notepadIdLocal]["lastEdit"] = postData.lastEdit;
-								idbCatalogUpdate();
-								document.getElementById('np-rename-input').value = postData.npname;
+							default:// is-empty or hashfail
+								document.getElementById('np-rename-input').value = formerName;
 								fillNotepadName();
-								updateState("notepad", "replace");
+								_renameSaving = false;
+								stickyButtonsToggle("show");
+								errorModal("manual", locale.modal.error.critical);
 								break;
 						}
 					},
-					complete: function() {
-						_renameSaving = false;
-						stickyButtonsToggle("show");
+					error: function() {// no connection after all: queue it instead
+						userControl("open");
+						statusIndicator("error");
+						queueRename();
 					}
 				});
-			} else {// if offline
-				let proceed = true;
-				for (let k in catalog) { if (catalog[k]["npname"] == proposedName) proceed = false; }
-				if (proceed) {
-					catalog[notepadIdLocal]["npname"] = proposedName;
-					catalog[notepadIdLocal]["lastEdit"] = getUnixTimestamp();
-					catalog[notepadIdLocal]["synced"] = 0;
-					npCommitHandler("offline", globalSync, undefined);
-					_renameSaving = false;
-					fillNotepadName();
-					stickyButtonsToggle("show");
-					updateState("notepad", "replace");
-				} else {// error
-					_renameSaving = false;
-					document.getElementById('np-rename-input').classList.add('warning');
-					popupMsg(locale.popup.rename, "red");
-				}
+			} else {
+				queueRename();
 			}
 			break;
 		case "cancel":
@@ -1745,46 +1498,9 @@ function changeNotepadDesc() {
 	// conditions for early bailing
 	if (catalog[notepadIdLocal]["npdesc"] == document.getElementById('np-desc-textarea').value) return;
 	if ((typeof catalog[notepadIdLocal]["npdesc"] === 'undefined') && (document.getElementById('np-desc-textarea').value == "")) return;
-	// variables, objects, arrays
-	let wasSynced = globalSync;
-	let tsAction = getUnixTimestampMS();
 	catalog[notepadIdLocal]["npdesc"] = (document.getElementById('np-desc-textarea').value == "") ? void 0 : document.getElementById('np-desc-textarea').value;
-	catalog[notepadIdLocal]["lastEdit"] = Math.floor(tsAction/1000);
-	catalog[notepadIdLocal]["synced"] = 0;
-	// IDB and MySQL updates
-	if ([0, 3].includes(offlineState)) {// if online
-		apiFetch({
-			type: "POST",
-			url: "/api/change-notepad-desc",
-			data: JSON.stringify({
-				nphash: catalog[notepadIdLocal]["nphash"],
-				npdesc: document.getElementById('np-desc-textarea').value
-			}),
-			beforeSend: function() {
-				statusIndicator("process");
-				npCommitHandler("delay", wasSynced, tsAction);
-			},
-			success: function(postData) {
-				switch (postData["result"]) {
-					case "hashfail":
-						errorModal("manual", locale.modal.error.critical);
-						break;
-					default:
-						statusIndicator("success");
-						if (postData.ssv == true) {
-							document.getElementById('np-desc-textarea').value = postData.npdesc;
-							catalog[notepadIdLocal]["npdesc"] = postData.npdesc;
-						}
-						catalog[notepadIdLocal]["lastEdit"] = postData.lastEdit;
-						catalog[notepadIdLocal]["synced"] = 1;
-						npCommitHandler("resolve", wasSynced, tsAction);
-						break;
-				}
-			}
-		});
-	} else {// if offline
-		npCommitHandler("offline", wasSynced, undefined);
-	}
+	catalog[notepadIdLocal]["lastEdit"] = getUnixTimestamp();
+	recordPadChange(notepadIdLocal, catalog[notepadIdLocal]["nphash"] ? 'update' : 'create', ['desc']);
 }
 
 // create or destroy the notepad root as a result of it becoming empty or getting its first note
@@ -2025,82 +1741,33 @@ function saveNote() {
 		return;
 	}
 	// variables, objects, arrays; visual updates
-	let wasSynced = globalSync;
 	let tsAction = getUnixTimestampMS();
 	let thisColorId = _ppGet(document.getElementById('edit-color-selector'));
 	let thisText = _noteText.value;
-	let thisLocalId, thisRemoteId;
+	let thisLocalId;
 	if (typeof domID === 'undefined') {// create new note
-		localNoteCounter++;
-		thisLocalId = localNoteCounter;
-		thisRemoteId = 0;
+		thisLocalId = newLocalId();
 		domID = `#${notePrefix}${thisLocalId}`;
 		editDomId = domID;// update so async callback can reference the new row
-		idbSnapshotUpdate("count");
 		let newNote = rowBuilder(thisLocalId, 0, thisColorId, 0, thisText);
 		let maxOrg = 0;
 		for (let n in notepads[notepadIdLocal]) { if (notepads[notepadIdLocal][n]["org"] > maxOrg) maxOrg = notepads[notepadIdLocal][n]["org"]; }
-		notepads[notepadIdLocal][thisLocalId] = { "idRemote": 0, "org": maxOrg+1, "color": thisColorId, "isChecked": 0, "text": thisText, "lastEdit": Math.floor(tsAction/1000), "deleted": 0, "synced": 0 };
+		notepads[notepadIdLocal][thisLocalId] = { "idRemote": 0, "org": maxOrg+1, "color": thisColorId, "isChecked": 0, "text": thisText, "lastEdit": Math.floor(tsAction/1000), "cid": newCid() };
 		if (!document.getElementById('notepad-table')) notepadRoot("create");
 		document.getElementById('notepad-body').insertAdjacentHTML('afterbegin', newNote);
 		setCheckAllState();
 		returnToNotepad(undefined, domID);//it's a new note: don't specify previous scroll position (scroll to top)
+		recordNoteChanges(notepadIdLocal, [{ idLocal: thisLocalId, kind: 'create' }]);
 	} else {// edit existing note
 		thisLocalId = Number(document.querySelector(domID).getAttribute('data-local-id'));
-		thisRemoteId = Number(document.querySelector(domID).getAttribute('data-remote-id'));
 		notepads[notepadIdLocal][thisLocalId]["color"] = thisColorId;
 		notepads[notepadIdLocal][thisLocalId]["text"] = thisText;
 		notepads[notepadIdLocal][thisLocalId]["lastEdit"] = Math.floor(tsAction/1000);
-		notepads[notepadIdLocal][thisLocalId]["synced"] = 0;
 		document.querySelector(domID).setAttribute('data-color', thisColorId);
 		_ppSet(document.querySelector(`${domID} .color-selector`), thisColorId);
 		fillNoteText("append", domID, thisText);
 		returnToNotepad(npScroll, domID);
-	}
-	// IDB and MySQL updates
-	if ([0, 3].includes(offlineState)) {// if online
-		apiFetch({
-			type: "POST",
-			url: "/api/save-note",
-			data: JSON.stringify({
-				nphash: catalog[notepadIdLocal]["nphash"],
-				ntid: thisRemoteId,
-				notetext: thisText,
-				notecolor: thisColorId
-			}),
-			beforeSend: function() {
-				statusIndicator("process");
-				noteCommitHandler("delay", thisLocalId, wasSynced, tsAction, undefined);
-			},
-			success: function(postData) {
-				switch (postData["result"]) {
-					case "hashfail":
-					case "matchfail":
-						errorModal("manual", locale.modal.error.critical);
-						break;
-					default:
-						statusIndicator("success");
-						if (postData.ssv == true) {
-							document.querySelector(domID).setAttribute('data-color', postData.color);
-							_ppSet(document.querySelector(`${domID} .color-selector`), postData.color);
-							fillNoteText("append", domID, postData.text);
-							notepads[notepadIdLocal][thisLocalId]["color"] = postData.color;
-							notepads[notepadIdLocal][thisLocalId]["text"] = postData.text;
-						}
-						if (postData["result"] == "success-new") {
-							document.querySelector(domID).setAttribute('data-remote-id', postData.idRemote);
-							notepads[notepadIdLocal][thisLocalId]["idRemote"] = postData.idRemote;
-							notepads[notepadIdLocal][thisLocalId]["org"] = postData.org;
-						}
-						notepads[notepadIdLocal][thisLocalId]["lastEdit"] = postData.lastEdit;
-						notepads[notepadIdLocal][thisLocalId]["synced"] = 1;
-						noteCommitHandler("resolve", thisLocalId, wasSynced, tsAction, undefined);
-						break;
-				}
-			}
-		});
-	} else {// if offline
-		noteCommitHandler("offline", thisLocalId, wasSynced, undefined, undefined);
+		recordNoteChanges(notepadIdLocal, [{ idLocal: thisLocalId, kind: 'update', fields: ['text', 'color'] }]);
 	}
 }
 
@@ -2113,17 +1780,14 @@ function quickAdd() {
 		return;
 	}
 	// variables, objects, arrays
-	localNoteCounter++;
-	let thisLocalId = localNoteCounter;
-	idbSnapshotUpdate("count");
-	let wasSynced = globalSync;
+	let thisLocalId = newLocalId();
 	let tsAction = getUnixTimestampMS();
 	let domID = `#${notePrefix}${thisLocalId}`;
 	let quickAddText = _qai.value;
 	let newNote = rowBuilder(thisLocalId, 0, 0, 0, quickAddText);
 	let maxOrg = 0;
 	for (let n in notepads[notepadIdLocal]) { if (notepads[notepadIdLocal][n]["org"] > maxOrg) maxOrg = notepads[notepadIdLocal][n]["org"]; }
-	notepads[notepadIdLocal][thisLocalId] = { "idRemote": 0, "org": maxOrg+1, "color": 0, "isChecked": 0, "text": quickAddText, "lastEdit": Math.floor(tsAction/1000), "deleted": 0, "synced": 0 };
+	notepads[notepadIdLocal][thisLocalId] = { "idRemote": 0, "org": maxOrg+1, "color": 0, "isChecked": 0, "text": quickAddText, "lastEdit": Math.floor(tsAction/1000), "cid": newCid() };
 	// visual updates
 	if (!document.getElementById('notepad-table')) notepadRoot("create");
 	document.getElementById('notepad-body').insertAdjacentHTML('afterbegin', newNote);
@@ -2147,54 +1811,15 @@ function quickAdd() {
 	}, { once: true });
 	_qai.value = ""; _qai.blur();
 	document.getElementById('quick-add-button').classList.add('disabled');
-	// IDB and MySQL updates
-	if ([0, 3].includes(offlineState)) {// if online
-		apiFetch({
-			type: "POST",
-			url: "/api/quick-add",
-			data: JSON.stringify({
-				nphash: catalog[notepadIdLocal]["nphash"],
-				notetext: quickAddText
-			}),
-			beforeSend: function() {
-				statusIndicator("process");
-				noteCommitHandler("delay", thisLocalId, wasSynced, tsAction, undefined);
-			},
-			success: function(postData) {
-				switch (postData["result"]) {
-					case "hashfail":
-						errorModal("manual", locale.modal.error.critical);
-						break;
-					default:
-						statusIndicator("success");
-						if (postData.ssv == true) {
-							fillNoteText("append", domID, postData.text);
-							notepads[notepadIdLocal][thisLocalId]["text"] = postData.text;
-						}
-						notepads[notepadIdLocal][thisLocalId]["idRemote"] = postData.idRemote;
-						notepads[notepadIdLocal][thisLocalId]["org"] = postData.org;
-						notepads[notepadIdLocal][thisLocalId]["lastEdit"] = postData.lastEdit;
-						notepads[notepadIdLocal][thisLocalId]["synced"] = 1;
-						document.querySelector(domID).setAttribute('data-remote-id', postData.idRemote);
-						noteCommitHandler("resolve", thisLocalId, wasSynced, tsAction, undefined);
-						break;
-				}
-			}
-		});
-	} else {// if offline
-		noteCommitHandler("offline", thisLocalId, wasSynced, undefined, undefined);
-	}
+	recordNoteChanges(notepadIdLocal, [{ idLocal: thisLocalId, kind: 'create' }]);
 }
 
 // delete a note
 function deleteNote(domID) {
 	// variables, objects, arrays
 	let thisLocalId = Number(document.querySelector(domID).getAttribute('data-local-id'));
-	let wasSynced = globalSync;
-	let tsAction = getUnixTimestampMS();
-	notepads[notepadIdLocal][thisLocalId]["deleted"] = 1;
-	notepads[notepadIdLocal][thisLocalId]["lastEdit"] = Math.floor(tsAction/1000);
-	notepads[notepadIdLocal][thisLocalId]["synced"] = 0;
+	let ref = noteRef(notepads[notepadIdLocal][thisLocalId]);
+	delete notepads[notepadIdLocal][thisLocalId];
 	// visual updates
 	anim(domID, [
 		{ transform: 'scale(1)' },
@@ -2205,36 +1830,7 @@ function deleteNote(domID) {
 		if (document.querySelectorAll('#notepad-body > div').length == 0) notepadRoot("destroy");
 		setCheckAllState();
 	} });
-	// IDB and MySQL updates
-	if ([0, 3].includes(offlineState)) {// if online
-		apiFetch({
-			type: "POST",
-			url: "/api/delete-note",
-			data: JSON.stringify({
-				nphash: catalog[notepadIdLocal]["nphash"],
-				ntid: Number(document.querySelector(domID).getAttribute('data-remote-id'))
-			}),
-			beforeSend: function() {
-				statusIndicator("process");
-				noteCommitHandler("delay", thisLocalId, wasSynced, tsAction, undefined);
-			},
-			success: function(postData) {
-				switch (postData["result"]) {
-					case "hashfail":
-					case "matchfail":
-						errorModal("manual", locale.modal.error.critical);
-						break;
-					default:
-						statusIndicator("success");
-						noteCommitHandler("resolve", thisLocalId, wasSynced, tsAction, "delete");
-						delete notepads[notepadIdLocal][thisLocalId];
-						break;
-				}
-			}
-		});
-	} else {// if offline
-		noteCommitHandler("offline", thisLocalId, wasSynced, undefined, undefined);
-	}
+	recordNoteChanges(notepadIdLocal, [{ idLocal: thisLocalId, kind: 'delete', ref: ref }]);
 }
 
 // delete option on the edit page
@@ -2247,48 +1843,15 @@ function deleteNoteOnEdit() {
 	}
 	// variables, objects, arrays
 	let thisLocalId = Number(document.querySelector(domID).getAttribute('data-local-id'));
-	let thisRemoteId = Number(document.querySelector(domID).getAttribute('data-remote-id'));
-	let wasSynced = globalSync;
-	let tsAction = getUnixTimestampMS();
-	notepads[notepadIdLocal][thisLocalId]["deleted"] = 1;
-	notepads[notepadIdLocal][thisLocalId]["lastEdit"] = Math.floor(tsAction/1000);
-	notepads[notepadIdLocal][thisLocalId]["synced"] = 0;
+	let ref = noteRef(notepads[notepadIdLocal][thisLocalId]);
+	delete notepads[notepadIdLocal][thisLocalId];
 	// visual updates
 	_ppClear(document.querySelector(`${domID} .color-selector`));
 	document.querySelector(domID).remove();
 	if (document.querySelectorAll('#notepad-body > div').length == 0) notepadRoot("destroy");
 	setCheckAllState();
 	returnToNotepad(npScroll);
-	// IDB and MySQL updates
-	if ([0, 3].includes(offlineState)) {// if online
-		apiFetch({
-			type: "POST",
-			url: "/api/delete-note",
-			data: JSON.stringify({
-				nphash: catalog[notepadIdLocal]["nphash"],
-				ntid: thisRemoteId
-			}),
-			beforeSend: function() {
-				statusIndicator("process");
-				noteCommitHandler("delay", thisLocalId, wasSynced, tsAction, undefined);
-			},
-			success: function(postData) {
-				switch (postData["result"]) {
-					case "hashfail":
-					case "matchfail":
-						errorModal("manual", locale.modal.error.critical);
-						break;
-					default:
-						statusIndicator("success");
-						noteCommitHandler("resolve", thisLocalId, wasSynced, tsAction, "delete");
-						delete notepads[notepadIdLocal][thisLocalId];
-						break;
-				}
-			}
-		});
-	} else {// if offline
-		noteCommitHandler("offline", thisLocalId, wasSynced, undefined, undefined);
-	}
+	recordNoteChanges(notepadIdLocal, [{ idLocal: thisLocalId, kind: 'delete', ref: ref }]);
 }
 
 // delete all notes from the currently opened notepad
@@ -2296,14 +1859,11 @@ function deleteAllNotes() {
 	modalToggle("off");
 	// conditions for early bailing
 	if (!document.getElementById('notepad-table')) return;
-	// variables, objects, arrays
-	let wasSynced = globalSync;
-	let tsAction = getUnixTimestampMS();
-	for (let n in notepads[notepadIdLocal]) {
-		notepads[notepadIdLocal][n]["deleted"] = 1;
-		notepads[notepadIdLocal][n]["lastEdit"] = Math.floor(tsAction/1000);
-		notepads[notepadIdLocal][n]["synced"] = 0;
-	}
+	// variables, objects, arrays: delete every note this device shows
+	let changes = Object.keys(notepads[notepadIdLocal]).map(function(n) {
+		return { idLocal: Number(n), kind: 'delete', ref: noteRef(notepads[notepadIdLocal][n]) };
+	});
+	notepads[notepadIdLocal] = {};
 	// visual updates
 	anim('#notepad-body > div', [
 		{ transform: 'scale(1)' },
@@ -2311,35 +1871,7 @@ function deleteAllNotes() {
 	], { duration: speed, easing: ease.outSine, onDone: function() {
 		notepadRoot("destroy");
 	} });
-	// IDB and MySQL updates
-	if ([0, 3].includes(offlineState)) {// if online
-		apiFetch({
-			type: "POST",
-			url: "/api/delete-all-notes",
-			data: JSON.stringify({
-				nphash: catalog[notepadIdLocal]["nphash"]
-			}),
-			beforeSend: function() {
-				statusIndicator("process");
-				noteCommitHandler("delay", "all", wasSynced, tsAction, undefined);
-			},
-			success: function(postData) {
-				switch (postData["result"]) {
-					case "hashfail":
-						errorModal("manual", locale.modal.error.critical);
-						break;
-					default:
-						statusIndicator("success");
-						noteCommitHandler("resolve", "all", wasSynced, tsAction, "delete");
-						delete notepads[notepadIdLocal];
-						notepads[notepadIdLocal] = {};
-						break;
-				}
-			}
-		});
-	} else {// if offline
-		noteCommitHandler("offline", "all", wasSynced, undefined, undefined);
-	}
+	recordNoteChanges(notepadIdLocal, changes);
 }
 
 // display delete all modal
@@ -2379,52 +1911,20 @@ function apiModal() {
 
 // shuffle the note order around
 function reorderEntry() {
-	// variables, objects, arrays
-	let wasSynced = globalSync;
+	// the top row gets the highest org; only notes whose position actually changed are sent
 	let tsAction = getUnixTimestampMS();
-	let _sortedRows = Array.from(document.querySelectorAll('#notepad-body .note-row'));
-	let orderArrayLocalId = _sortedRows.map(function(el) { return el.getAttribute('data-local-id'); });
-	let orderArrayRemoteId = _sortedRows.map(function(el) { return el.getAttribute('data-remote-id'); });
-	let c = 0;
-	orderArrayLocalId.forEach(function(n) {
-		notepads[notepadIdLocal][n]["org"] = orderArrayLocalId.length - c;
-		notepads[notepadIdLocal][n]["lastEdit"] = Math.floor(tsAction/1000);
-		notepads[notepadIdLocal][n]["synced"] = 0;
-		c++;
+	let ids = Array.from(document.querySelectorAll('#notepad-body .note-row')).map(function(el) { return Number(el.getAttribute('data-local-id')); });
+	let changes = [];
+	ids.forEach(function(n, c) {
+		let org = ids.length - c;
+		let rec = notepads[notepadIdLocal][n];
+		if (rec["org"] !== org) {
+			rec["org"] = org;
+			rec["lastEdit"] = Math.floor(tsAction/1000);
+			changes.push({ idLocal: n, kind: 'update', fields: ['org'] });
+		}
 	});
-	// IDB and MySQL updates
-	if ([0, 3].includes(offlineState)) {// if online
-		apiFetch({
-			type: "POST",
-			url: "/api/reorder-entry",
-			data: JSON.stringify({
-				nphash: catalog[notepadIdLocal]["nphash"],
-				noteorder: orderArrayRemoteId
-			}),
-			beforeSend: function() {
-				statusIndicator("process");
-				noteCommitHandler("delay", "all", wasSynced, tsAction, undefined);
-			},
-			success: function(postData) {
-				switch (postData["result"]) {
-					case "hashfail":
-					case "matchfail":
-						errorModal("manual", locale.modal.error.critical);
-						break;
-					default:
-						statusIndicator("success");
-						orderArrayLocalId.forEach(function(n) {
-							notepads[notepadIdLocal][n]["lastEdit"] = postData.lastEdit;
-							notepads[notepadIdLocal][n]["synced"] = 1;
-						});
-						noteCommitHandler("resolve", "all", wasSynced, tsAction, undefined);
-						break;
-				}
-			}
-		});
-	} else {// if offline
-		noteCommitHandler("offline", "all", wasSynced, undefined, undefined);
-	}
+	if (changes.length) recordNoteChanges(notepadIdLocal, changes);
 }
 
 // re-sort the present notepad's notes by a variety of methods
@@ -2556,12 +2056,10 @@ function moveDown(domID) {
 // change a note color
 function changeColor(domID, colorId) {
 	// variables, objects, arrays
-	let wasSynced = globalSync;
 	let tsAction = getUnixTimestampMS();
 	let thisLocalId = Number(document.querySelector(domID).getAttribute('data-local-id'));
 	notepads[notepadIdLocal][thisLocalId]["color"] = colorId;
 	notepads[notepadIdLocal][thisLocalId]["lastEdit"] = Math.floor(tsAction/1000);
-	notepads[notepadIdLocal][thisLocalId]["synced"] = 0;
 	// visual updates
 	document.querySelector(domID).setAttribute('data-color', colorId);
 	_ppSet(document.querySelector(`${domID} .color-selector`), colorId);
@@ -2570,95 +2068,21 @@ function changeColor(domID, colorId) {
 		document.querySelectorAll(`${domID} .expand-button i`).forEach(function(el) { el.classList.toggle('fa-ellipsis-h'); el.classList.toggle('fa-ellipsis-v'); });
 		_ppClear(document.querySelector(`${domID} .col-4 .color-selector`));
 	}
-	// IDB and MySQL updates
-	if ([0, 3].includes(offlineState)) {// if online
-		apiFetch({
-			type: "POST",
-			url: "/api/change-color",
-			data: JSON.stringify({
-				nphash: catalog[notepadIdLocal]["nphash"],
-				ntid: Number(document.querySelector(domID).getAttribute('data-remote-id')),
-				notecolor: colorId
-			}),
-			beforeSend: function() {
-				statusIndicator("process");
-				noteCommitHandler("delay", thisLocalId, wasSynced, tsAction, undefined);
-			},
-			success: function(postData) {
-				switch (postData["result"]) {
-					case "hashfail":
-					case "matchfail":
-						errorModal("manual", locale.modal.error.critical);
-						break;
-					default:
-						statusIndicator("success");
-						if (postData.ssv == true) {
-							document.querySelector(domID).setAttribute('data-color', postData.color);
-							_ppSet(document.querySelector(`${domID} .color-selector`), postData.color);
-							notepads[notepadIdLocal][thisLocalId]["color"] = postData.color;
-						}
-						notepads[notepadIdLocal][thisLocalId]["lastEdit"] = postData.lastEdit;
-						notepads[notepadIdLocal][thisLocalId]["synced"] = 1;
-						noteCommitHandler("resolve", thisLocalId, wasSynced, tsAction, undefined);
-						break;
-				}
-			}
-		});
-	} else {// if offline
-		noteCommitHandler("offline", thisLocalId, wasSynced, undefined, undefined);
-	}
+	recordNoteChanges(notepadIdLocal, [{ idLocal: thisLocalId, kind: 'update', fields: ['color'] }]);
 }
 
 // change all note colors for the current notepad
 function changeAllColors(colorId) {
 	// variables, objects, arrays
-	let wasSynced = globalSync;
 	let tsAction = getUnixTimestampMS();
 	for (let n in notepads[notepadIdLocal]) {
 		notepads[notepadIdLocal][n]["color"] = colorId;
 		notepads[notepadIdLocal][n]["lastEdit"] = Math.floor(tsAction/1000);
-		notepads[notepadIdLocal][n]["synced"] = 0;
 	}
 	// visual updates
 	document.querySelectorAll('#notepad-body > div').forEach(function(el) { el.setAttribute('data-color', colorId); });
 	document.querySelectorAll('#notepad-body .color-selector').forEach(function(el) { _ppSet(el, colorId); });
-	// IDB and MySQL updates
-	if ([0, 3].includes(offlineState)) {// if online
-		apiFetch({
-			type: "POST",
-			url: "/api/change-color-all",
-			data: JSON.stringify({
-				nphash: catalog[notepadIdLocal]["nphash"],
-				notecolor: colorId
-			}),
-			beforeSend: function() {
-				statusIndicator("process");
-				noteCommitHandler("delay", "all", wasSynced, tsAction, undefined);
-			},
-			success: function(postData) {
-				switch (postData["result"]) {
-					case "hashfail":
-						errorModal("manual", locale.modal.error.critical);
-						break;
-					default:
-						statusIndicator("success");
-						if (postData.ssv == true) {
-							document.querySelectorAll('#notepad-body > div').forEach(function(el) { el.setAttribute('data-color', postData.color); });
-							document.querySelectorAll('#notepad-body .color-selector').forEach(function(el) { _ppSet(el, postData.color); });
-							for (let n in notepads[notepadIdLocal]) notepads[notepadIdLocal][n]["color"] = postData.color;
-						}
-						for (let n in notepads[notepadIdLocal]) {
-							notepads[notepadIdLocal][n]["lastEdit"] = postData.lastEdit;
-							notepads[notepadIdLocal][n]["synced"] = 1;
-						}
-						noteCommitHandler("resolve", "all", wasSynced, tsAction, undefined);
-						break;
-				}
-			}
-		});
-	} else {// if offline
-		noteCommitHandler("offline", "all", wasSynced, undefined, undefined);
-	}
+	recordNoteChanges(notepadIdLocal, Object.keys(notepads[notepadIdLocal]).map(function(n) { return { idLocal: Number(n), kind: 'update', fields: ['color'] }; }));
 }
 
 // check or uncheck the checkbox
@@ -2668,48 +2092,11 @@ function checkBox(domID) {
 	if (document.querySelector(domID).getAttribute('data-is-checked') == 0) toCheck = true;
 	document.querySelector(domID).setAttribute('data-is-checked', toCheck ? 1 : 0);
 	setCheckAllState();
-	let wasSynced = globalSync;
 	let tsAction = getUnixTimestampMS();
 	let thisLocalId = Number(document.querySelector(domID).getAttribute('data-local-id'));
 	notepads[notepadIdLocal][thisLocalId]["isChecked"] = toCheck ? 1 : 0;
 	notepads[notepadIdLocal][thisLocalId]["lastEdit"] = Math.floor(tsAction/1000);
-	notepads[notepadIdLocal][thisLocalId]["synced"] = 0;
-	// IDB and MySQL updates
-	if ([0, 3].includes(offlineState)) {// if online
-		apiFetch({
-			type: "POST",
-			url: "/api/check-box",
-			data: JSON.stringify({
-				nphash: catalog[notepadIdLocal]["nphash"],
-				ntid: Number(document.querySelector(domID).getAttribute('data-remote-id')),
-				checkaction: toCheck
-			}),
-			beforeSend: function() {
-				statusIndicator("process");
-				noteCommitHandler("delay", thisLocalId, wasSynced, tsAction, undefined);
-			},
-			success: function(postData) {
-				switch (postData["result"]) {
-					case "hashfail":
-					case "matchfail":
-						errorModal("manual", locale.modal.error.critical);
-						break;
-					default:
-						statusIndicator("success");
-						if (postData.ssv == true) {
-							document.querySelector(domID).setAttribute('data-is-checked', postData.isChecked ? 1 : 0);
-							notepads[notepadIdLocal][thisLocalId]["isChecked"] = postData.isChecked ? 1 : 0;
-						}
-						notepads[notepadIdLocal][thisLocalId]["lastEdit"] = postData.lastEdit;
-						notepads[notepadIdLocal][thisLocalId]["synced"] = 1;
-						noteCommitHandler("resolve", thisLocalId, wasSynced, tsAction, undefined);
-						break;
-				}
-			}
-		});
-	} else {// if offline
-		noteCommitHandler("offline", thisLocalId, wasSynced, undefined, undefined);
-	}
+	recordNoteChanges(notepadIdLocal, [{ idLocal: thisLocalId, kind: 'update', fields: ['checked'] }]);
 }
 
 // check or uncheck all the checkboxes
@@ -2728,50 +2115,12 @@ function checkAllBox() {
 		checkState = true;
 	}
 	// variables, objects, arrays
-	let wasSynced = globalSync;
 	let tsAction = getUnixTimestampMS();
 	for (let n in notepads[notepadIdLocal]) {
 		notepads[notepadIdLocal][n]["isChecked"] = checkState ? 1 : 0;
 		notepads[notepadIdLocal][n]["lastEdit"] = Math.floor(tsAction/1000);
-		notepads[notepadIdLocal][n]["synced"] = 0;
 	}
-	// IDB and MySQL updates
-	if ([0, 3].includes(offlineState)) {// if online
-		apiFetch({
-			type: "POST",
-			url: "/api/check-all-box",
-			data: JSON.stringify({
-				nphash: catalog[notepadIdLocal]["nphash"],
-				checkaction: checkState
-			}),
-			beforeSend: function() {
-				statusIndicator("process");
-				noteCommitHandler("delay", "all", wasSynced, tsAction, undefined);
-			},
-			success: function(postData) {
-				switch (postData["result"]) {
-					case "hashfail":
-						errorModal("manual", locale.modal.error.critical);
-						break;
-					default:
-						statusIndicator("success");
-						if (postData.ssv == true) {
-							document.querySelectorAll('#notepad-body > div').forEach(function(el) { el.setAttribute('data-is-checked', postData.isChecked ? 1 : 0); });
-							document.querySelector('#notepad-header .checkbox').setAttribute('data-check-state', postData.isChecked ? 1 : 0);
-							for (let n in notepads[notepadIdLocal]) notepads[notepadIdLocal][n]["isChecked"] = postData.isChecked ? 1 : 0;
-						}
-						for (let n in notepads[notepadIdLocal]) {
-							notepads[notepadIdLocal][n]["lastEdit"] = postData.lastEdit;
-							notepads[notepadIdLocal][n]["synced"] = 1;
-						}
-						noteCommitHandler("resolve", "all", wasSynced, tsAction, undefined);
-						break;
-				}
-			}
-		});
-	} else {// if offline
-		noteCommitHandler("offline", "all", wasSynced, undefined, undefined);
-	}
+	recordNoteChanges(notepadIdLocal, Object.keys(notepads[notepadIdLocal]).map(function(n) { return { idLocal: Number(n), kind: 'update', fields: ['checked'] }; }));
 }
 
 // return (and optionally append) the note DOM elements on a specified note
@@ -3139,131 +2488,6 @@ function settingsChangeLanguage(code) {
 	localStorage.setItem('_language', code);
 	document.cookie = `lang=${code}; max-age=${60*60*24*365}; path=/; SameSite=Lax`;
 	window.location.reload();
-}
-
-// sync all local-only IndexedDB changes --> MySQL, in not only this notepad but all notepads opened on the device
-function syncAll(toggle) {
-	// variables, objects, arrays
-	let oosIndex = {};
-	for (let npid in catalog) {
-		oosIndex[npid] = {};
-		for (let ntid in notepads[npid]) { if (notepads[npid][ntid]['synced'] === 0) oosIndex[npid][ntid] = notepads[npid][ntid]; }
-		if ((Object.keys(oosIndex[npid]).length > 0) || (catalog[npid]['synced'] === 0)) oosIndex[npid]['notepad'] = catalog[npid];
-		if (Object.keys(oosIndex[npid]).length === 0) delete oosIndex[npid];
-	}
-	// conditions for early bailing
-	if ((globalSync) || (Object.keys(oosIndex).length === 0)) {
-		globalSync = true;
-		idbSnapshotUpdate("sync");
-		setOfflineState("system", 0);
-		modalToggle("off");
-		popupMsg(locale.popup.sync.already, "blue");
-		return;
-	} else {
-		// MySQL update
-		apiFetch({
-			type: "POST",
-			url: "/api/sync-all",
-			data: JSON.stringify({
-				oosNotes: oosIndex,
-				override: toggle
-			}),
-			beforeSend: function() {
-				syncModal("process");
-				modalForce = true;
-			},
-			onComplete: function() {
-				modalForce = false;
-			},
-			success: function(postData) {
-				if (postData.warning == true) {
-					syncModal("error", postData);
-				} else {
-					// capture redirect destination before idbSyncWipe patches the in-memory catalog
-					let newHash = ((appLoc == "notepad") && (!catalog[notepadIdLocal]["nphash"]) && (postData[notepadIdLocal] && postData[notepadIdLocal]["nphash"])) ? postData[notepadIdLocal]["nphash"] : null;
-					idbSyncWipe(postData).then(function() {
-						if (newHash) {
-							window.location.replace(`/np/${newHash}?override=1`);
-						} else {
-							let url = new URL(window.location.href);
-							url.searchParams.set('override', '1');
-							window.location.replace(url.toString());
-						}
-					});
-				}
-			},
-			error: function(xhr, status, errorThrown) {
-				modalToggle("off");
-				popupMsg(locale.popup.sync.error, "red");
-				if (offlineState == 2) setOfflineState("system", 1, "override");// if the user had set Offline Mode, it's now the system that's saying we need to remain in it
-			}
-		});
-	}
-}
-
-// all the modal screens that compromise the IndexedDB --> MySQL sync
-function syncModal(syncstep, apiData) {
-	let modalContent;
-	switch (syncstep) {
-		case "dialog":
-			if (offlineState == 1) setOfflineState("system", 2, "override");// if the system had set Offline Mode, whether or not to remain in it now belongs to the user
-			modalContent = [
-				`<i id="modal-close" class="fa fa-times" title="${locale.general.close}" onclick="modalToggle('off');"></i>`,
-				'<div class="row modal-window-wrapper-top">',
-				`	<p class="bold">${locale.modal.sync.dialog.prompt}</p>`,
-				`	<p class="smaller">${locale.modal.sync.dialog.prompt_warning}</p>`,
-				'</div>',
-				'<div class="row modal-window-wrapper-bottom">',
-				`	<button type="button" class="button color green large next" aria-label="${locale.modal.sync.dialog.sync_confirm}" onclick="syncAll();">${locale.modal.sync.dialog.sync_confirm}</button>`,
-				`	<button type="button" class="button large" aria-label="${locale.modal.sync.dialog.sync_decline}" onclick="modalToggle('off');">${locale.modal.sync.dialog.sync_decline}</button>`,
-				'</div>'
-			].join("\n");
-			document.getElementById('modal-window').innerHTML = modalContent;
-			modalToggle("on");
-			break;
-		case "process":
-			modalContent = [
-				'<div class="row" style="display: flex; justify-content: center; padding: 75px 25px;">',
-				'	<div id="icon-sync-process"><i class="fa fa-refresh fa-spin"></i></div>',
-				'</div>'
-			].join("\n");
-			document.getElementById('modal-window').innerHTML = modalContent;
-			break;
-		case "error":
-			let warnings = {
-				"npnamefail": locale.modal.sync.error.npnamefail,
-				"nprenamefail": locale.modal.sync.error.nprenamefail,
-				"hashfail": locale.modal.sync.error.hashfail,
-				"findfail": locale.modal.sync.error.findfail
-			};
-			let warningContent = [];
-			for (let n in apiData) {
-				if ((n != "warning") && (apiData[n]['result'] != "success")) {
-					warningContent.push(
-						'<div class="row">',
-						`	<span class="bold"><i class="fa fa-pencil"></i>&nbsp;&nbsp;${escapeHtml(apiData[n]["npname"])}</span>`,
-						`	<p class="smaller" style="text-align: left;">${warnings[apiData[n]["result"]]}</p>`,
-						'</div>'
-					);
-				}
-			}
-			modalContent = [
-				`<i id="modal-close" class="fa fa-times" title="${locale.general.close}" onclick="modalToggle('off');"></i>`,
-				'<div class="row modal-window-wrapper-top">',
-				`	<p class="bold">${locale.modal.sync.error.prompt}</p>`,
-				`	<p>${locale.modal.sync.error.prompt_detail}</p>`,
-				'	<hr />',
-				'	<div id="warning-details"></div>',
-				'</div>',
-				'<div class="row modal-window-wrapper-bottom">',
-				`	<button type="button" class="button color cyan large" aria-label="${locale.modal.sync.error.override}" onclick="syncAll('override');">${locale.modal.sync.error.override}</button>`,
-				`	<button type="button" class="button large" aria-label="${locale.general.cancel}" onclick="modalToggle('off');">${locale.general.cancel}</button>`,
-				'</div>'
-			].join("\n");
-			document.getElementById('modal-window').innerHTML = modalContent;
-			document.getElementById('warning-details').insertAdjacentHTML('beforeend', warningContent.join("\n"));
-			break;
-	}
 }
 
 //** INITIALIZATION **//
