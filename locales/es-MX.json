@@ -81,6 +81,7 @@
 		"notepad_launch_timeout": "Tiempo de espera agotado al cargar el bloc de notas.",
 		"rename": "El nombre del bloc de notas ya está en uso. Por favor elige otro.",
 		"note_copied": "Nota copiada al portapapeles.",
+		"update_available": "Hay una nueva versión de Anonynote disponible.",
 		"offline": {
 			"enabled_user": "Modo sin conexión activado.",
 			"disabled_user": "Modo sin conexión desactivado.",

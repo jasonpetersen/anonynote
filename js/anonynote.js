@@ -1120,6 +1120,27 @@ function popupDismiss() {
 }
 
 // show the PWA install prompt popup if conditions are met
+// service worker updates: when a new version's service worker takes over this page (it activates immediately),
+// the page is still running the old code, so offer a reload. Called from the registration in index.php.
+function swWatchUpdates(registration) {
+	let hadController = !!navigator.serviceWorker.controller;
+	navigator.serviceWorker.addEventListener('controllerchange', function() {
+		if (!hadController) { hadController = true; return; }// first install: this page already runs the current version
+		_appReadyPromise.then(function() {
+			popupMsg(`${locale.popup.update_available} <a href="#" onclick="window.location.reload(); return false;">${locale.general.reload}</a>`, void 0, null);
+		});
+	});
+	// a home-screen app can stay open for days without a page load, so also check for an update when it's brought back
+	// to the foreground (at most every 10 minutes)
+	let lastCheck = Date.now();
+	document.addEventListener('visibilitychange', function() {
+		if ((document.visibilityState === 'visible') && (Date.now() - lastCheck > 10 * 60 * 1000)) {
+			lastCheck = Date.now();
+			registration.update().catch(function() {});
+		}
+	});
+}
+
 function showInstallPrompt() {
 	if (isInWebApp) return;
 	if (!deferredPrompt || localStorage.getItem("_installPromptShown")) return;
