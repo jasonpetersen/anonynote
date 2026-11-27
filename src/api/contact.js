@@ -1,0 +1,76 @@
+// POST /api/send-contact: the contact form, ported from api/send-contact.php.
+// PHPMailer sent over Gmail SMTP with OAuth (XOAUTH2); Workers can't speak SMTP, so this sends the same message through
+// the Gmail API over HTTPS, using the same OAuth client and refresh token (scope https://mail.google.com/).
+// Secrets: OAUTH_CLIENT_ID, OAUTH_CLIENT_SECRET, OAUTH_REFRESH_TOKEN, MAIL_FROM, MAIL_TO.
+import { field, json } from "../lib/common.js";
+
+// A practical stand-in for PHP's FILTER_VALIDATE_EMAIL: one @, a dotted domain, no spaces or control characters.
+const EMAIL = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
+
+// trim() of a scalar, as the PHP did; anything else counts as empty.
+const clean = (v) => (typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "");
+// PHP's empty(): "" and "0" are both empty.
+const isEmpty = (s) => s === "" || s === "0";
+// Header values must never carry line breaks (header injection); PHPMailer stripped them too.
+const oneLine = (s) => s.replace(/[\r\n]+/g, " ");
+
+function base64Utf8(s) {
+	const bytes = new TextEncoder().encode(s);
+	let bin = "";
+	for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+	return btoa(bin);
+}
+// RFC 2047 encoded-word for non-ASCII header text.
+const encodeWord = (s) => (/^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${base64Utf8(s)}?=`);
+// A display name in an address header, quoted if it has specials.
+const displayName = (s) => (/^[\x20-\x7e]*$/.test(s) && /[()<>@,;:\\".[\]]/.test(s) ? `"${s.replace(/["\\]/g, "\\$&")}"` : encodeWord(s));
+
+async function accessToken(env) {
+	const r = await fetch("https://oauth2.googleapis.com/token", {
+		method: "POST",
+		headers: { "Content-Type": "application/x-www-form-urlencoded" },
+		body: new URLSearchParams({
+			client_id: env.OAUTH_CLIENT_ID,
+			client_secret: env.OAUTH_CLIENT_SECRET,
+			refresh_token: env.OAUTH_REFRESH_TOKEN,
+			grant_type: "refresh_token",
+		}),
+	});
+	if (!r.ok) throw new Error(`token endpoint HTTP ${r.status}`);
+	return (await r.json()).access_token;
+}
+
+export function buildMessage(env, name, email, message) {
+	const lines = [
+		`From: Anonynote Contact Form <${env.MAIL_FROM}>`,
+		`To: ${env.MAIL_TO}`,
+		`Reply-To: ${displayName(oneLine(name))} <${oneLine(email)}>`,
+		`Subject: ${encodeWord(oneLine(`Anonynote: Message from ${name}`))}`,
+		"MIME-Version: 1.0",
+		"Content-Type: text/plain; charset=UTF-8",
+		"Content-Transfer-Encoding: base64",
+		"",
+		base64Utf8(`Name: ${name}\nEmail: ${email}\n\nMessage:\n${message}`).replace(/.{76}/g, "$&\r\n"),
+	];
+	return lines.join("\r\n");
+}
+
+export async function sendContact({ env, body }) {
+	if (!isEmpty(clean(field(body, "website")))) return json({ result: "success" }); // honeypot: pretend it worked
+	const name = clean(field(body, "name")), email = clean(field(body, "email")), message = clean(field(body, "message"));
+	if (isEmpty(name) || isEmpty(email) || isEmpty(message)) return json({ result: "invalid" });
+	if (!EMAIL.test(email) || email.length > 254) return json({ result: "invalid_email" });
+	try {
+		const raw = base64Utf8(buildMessage(env, name, email, message)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+		const r = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
+			method: "POST",
+			headers: { Authorization: `Bearer ${await accessToken(env)}`, "Content-Type": "application/json" },
+			body: JSON.stringify({ raw }),
+		});
+		if (!r.ok) throw new Error(`Gmail API HTTP ${r.status}`);
+		return json({ result: "success" });
+	} catch (err) {
+		console.error("send-contact:", err && err.message ? err.message : err);
+		return json({ result: "error" });
+	}
+}

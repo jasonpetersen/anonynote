@@ -7,6 +7,7 @@ import { buildNotepad, changeNotepadDesc, deleteAllNotes, findNotepadByHash, fin
 import { changeColor, changeColorAll, checkAllBox, checkBox, deleteNote, quickAdd, reorderEntry, saveNote } from "./api/notes.js";
 import { syncAll } from "./api/sync.js";
 import { sync } from "./api/sync2.js";
+import { sendContact } from "./api/contact.js";
 
 // GET endpoints read the query string; the rest read a JSON body (the PHP didn't check the method, and neither do we).
 const API = {
@@ -26,6 +27,7 @@ const API = {
 	"reorder-entry": { handler: reorderEntry, body: true },
 	"sync-all": { handler: syncAll, body: true }, // legacy: front ends from before Sync v2
 	"sync": { handler: sync, body: true }, // Sync v2
+	"send-contact": { handler: sendContact, body: true },
 };
 
 // The .htaccess security headers, for every response this Worker produces (public/_headers covers static files).
