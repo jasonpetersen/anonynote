@@ -21,15 +21,107 @@ let menuScroll;//remembers notepad scroll position when toggling the menu
 
 //** FUNCTIONS **//
 
+//* ANIMATION *//
+// All motion on the site runs through the Web Animations API (element.animate()). Unlike a CSS
+// transition, an explicit animation can't be skipped by the browser (iOS Safari skips some CSS
+// transitions on long notepad pages), and opacity/transform animations run on the compositor.
+
+// easing curves (cubic-bezier equivalents of the classic Penner easings)
+const ease = {
+	inOutQuad: 'cubic-bezier(0.45, 0, 0.55, 1)',
+	inOutSine: 'cubic-bezier(0.37, 0, 0.63, 1)',
+	outSine:   'cubic-bezier(0.61, 1, 0.88, 1)'
+};
+
+const _anims = new WeakMap();// element -> the animation anim() is currently running on it
+const _hiding = new WeakSet();// elements animating out via animToggle() (their class comes off when it ends)
+
+// Animate one element, a selector, or a list of elements from keyframes[0] to the last keyframe.
+// opts: duration (ms, default 400), easing (default 'linear'), delay (ms), onDone (runs once, after
+// every element finishes), keep (true = write the last keyframe into the inline style, for an end
+// state that must persist). The end state holds until onDone has run; then the animation is removed
+// so CSS and inline styles apply again. A newer anim() on the same element cancels the older one,
+// and the cancelled call skips its onDone. Returns a promise of true (finished) or false (cancelled).
+function anim(targets, keyframes, opts = {}) {
+	let els = (typeof targets === 'string') ? Array.from(document.querySelectorAll(targets)) : (targets instanceof Element) ? [targets] : Array.from(targets);
+	let last = keyframes[keyframes.length - 1];
+	let finishOne = function(el) {
+		if (opts.keep) for (let prop in last) if (!['offset', 'easing', 'composite'].includes(prop)) el.style[prop] = last[prop];
+	};
+	if (typeof Element.prototype.animate !== 'function') {// no Web Animations API: jump to the end state
+		els.forEach(finishOne);
+		if (opts.onDone) opts.onDone();
+		return Promise.resolve(true);
+	}
+	let runs = els.map(function(el) {
+		let prev = _anims.get(el);
+		if (prev) prev.cancel();
+		let a = el.animate(keyframes, { duration: opts.duration ?? 400, easing: opts.easing ?? 'linear', delay: opts.delay ?? 0, fill: 'both' });
+		_anims.set(el, a);
+		return a.finished.then(function() {
+			if (_anims.get(el) === a) _anims.delete(el);
+			finishOne(el);
+			return a;
+		}, function() { return null; });// cancelled by a newer anim() on this element
+	});
+	return Promise.all(runs).then(function(done) {
+		let finished = done.every(Boolean);
+		if (finished && opts.onDone) opts.onDone();
+		done.forEach(function(a) { if (a) a.cancel(); });
+		return finished;
+	});
+}
+
+// stop any animation anim() is running on an element, without running its onDone
+function animStop(el) {
+	let a = _anims.get(el);
+	if (a) { a.cancel(); _anims.delete(el); }
+	_hiding.delete(el);
+}
+
+// is an element shown by animToggle()? (it has the class and isn't animating out)
+function animShown(el, cls) {
+	return el.classList.contains(cls) && !_hiding.has(el);
+}
+
+// Show or hide an element whose visibility comes from a class (e.g. .display), animating between
+// hiddenFrame and shownFrame. The class goes on before an element animates in and comes off after it
+// animates out, so it stays visible for the whole exit. Reversing mid-animation starts from wherever
+// the element is. opts: as anim(); onDone runs after a completed hide or show.
+function animToggle(el, cls, show, hiddenFrame, shownFrame, opts = {}) {
+	if (!el || show === animShown(el, cls)) return;
+	let from = show ? hiddenFrame : shownFrame, to = show ? shownFrame : hiddenFrame;
+	if (_anims.has(el)) {// reversing: start from the current animated values
+		let cs = getComputedStyle(el);
+		from = {};
+		for (let prop in to) from[prop] = cs[prop];
+	}
+	if (show) {
+		_hiding.delete(el);
+		el.classList.add(cls);
+		anim(el, [from, to], opts);
+	} else {
+		_hiding.add(el);
+		anim(el, [from, to], Object.assign({}, opts, { onDone: function() {
+			_hiding.delete(el);
+			el.classList.remove(cls);
+			if (opts.onDone) opts.onDone();
+		} }));
+	}
+}
+
+//* MENU *//
+
 // toggle the menu on and off
 function toggleMenu() {
 	let menuIcon = document.querySelector('#menu-button .fa');
 	let menu = document.getElementById('menu');
+	let opening = !animShown(menu, 'display');
 	menuIcon.classList.toggle('fa-bars');
 	menuIcon.classList.toggle('fa-times');
-	menu.classList.toggle('display');
+	animToggle(menu, 'display', opening, { opacity: 0, height: '0%' }, { opacity: 1, height: '100%' }, { duration: 500, easing: 'ease-out' });
 	// no-scroll body styles
-	if (menu.classList.contains('display')) {
+	if (opening) {
 		document.addEventListener('keyup', menuEsc);
 		menuScroll = window.scrollY;
 		let offsetY = `${menuScroll * (-1)}px`;
@@ -54,7 +146,7 @@ function toggleMenu() {
 
 // listen for ESC key when menu is active
 function menuEsc(e) {
-	if ((e.key === "Escape") && (document.getElementById('menu').classList.contains('display'))) {
+	if ((e.key === "Escape") && (animShown(document.getElementById('menu'), 'display'))) {
 		toggleMenu();
 	}
 }

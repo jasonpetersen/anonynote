@@ -337,10 +337,7 @@ textarea::placeholder {
 	background: rgba(0,0,0,0.92);
 	opacity: 0;
 	visibility: hidden;
-	-webkit-transition: all 0.5s ease-out;
-	-moz-transition: all 0.5s ease-out;
-	-o-transition: all 0.5s ease-out;
-	transition: all 0.5s ease-out;
+	/* animated by anim()/animToggle() in main.js (Web Animations API), not a CSS transition */
 }
 
 #menu.display {
