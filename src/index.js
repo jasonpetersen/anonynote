@@ -6,6 +6,7 @@ import { appPage, articlePage, notFoundPage, notepadJson, serviceWorker, sitemap
 import { buildNotepad, changeNotepadDesc, deleteAllNotes, findNotepadByHash, findNotepadByName, renameNotepad } from "./api/notepads.js";
 import { changeColor, changeColorAll, checkAllBox, checkBox, deleteNote, quickAdd, reorderEntry, saveNote } from "./api/notes.js";
 import { syncAll } from "./api/sync.js";
+import { sync } from "./api/sync2.js";
 
 // GET endpoints read the query string; the rest read a JSON body (the PHP didn't check the method, and neither do we).
 const API = {
@@ -23,7 +24,8 @@ const API = {
 	"check-box": { handler: checkBox, body: true },
 	"check-all-box": { handler: checkAllBox, body: true },
 	"reorder-entry": { handler: reorderEntry, body: true },
-	"sync-all": { handler: syncAll, body: true },
+	"sync-all": { handler: syncAll, body: true }, // legacy: front ends from before Sync v2
+	"sync": { handler: sync, body: true }, // Sync v2
 };
 
 // The .htaccess security headers, for every response this Worker produces (public/_headers covers static files).

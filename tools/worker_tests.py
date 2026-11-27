@@ -124,6 +124,187 @@ def sync_all_skips_malformed_note_instead_of_failing():
     assert [x["text"] for x in d1(f"SELECT text FROM notes WHERE npid = {npid}")] == ["fine"]
 
 
+# ---------------------------------------------------------------------------------------------------- Sync v2 (/api/sync)
+import uuid  # noqa: E402
+
+
+def cid():
+    return str(uuid.uuid4())
+
+
+def sync(ops, expect_status=200):
+    for i, op in enumerate(ops):
+        op.setdefault("seq", i + 1)
+    status, data = call("POST", "/api/sync", {"ops": ops})
+    assert status == expect_status, f"/api/sync returned HTTP {status}"
+    return data
+
+
+def by_seq(data):
+    return {r["seq"]: r for r in data["results"]}
+
+
+def notes_of(npid):
+    return d1(f"SELECT id, org, color, checked, text, cid FROM notes WHERE npid = {npid} ORDER BY org DESC")
+
+
+def pad_named(name):
+    rows = d1(f"SELECT id, npname, npdesc, cid FROM notepads WHERE npname = '{name}'")
+    return rows[0] if rows else None
+
+
+@test
+def v2_creates_pad_and_notes_and_a_retry_changes_nothing():
+    pc, n1, n2 = cid(), cid(), cid()
+    ops = [{"type": "pad.create", "cid": pc, "name": f"{PREFIX}_v2a", "desc": "d"},
+           {"type": "note.create", "cid": n1, "pad": {"cid": pc}, "text": "first", "color": 3, "checked": 0},
+           {"type": "note.create", "cid": n2, "pad": {"cid": pc}, "text": "second", "color": 0, "checked": 1}]
+    r1 = by_seq(sync([dict(o) for o in ops]))
+    assert r1[1]["status"] == "ok" and r1[1]["name"] == f"{PREFIX}_v2a" and r1[1].get("hash"), r1[1]
+    assert r1[2]["id"] and r1[2]["org"] == 1 and r1[3]["org"] == 2, (r1[2], r1[3])
+    pad = pad_named(f"{PREFIX}_v2a")
+    assert pad and pad["cid"] == pc and pad["npdesc"] == "d"
+    assert [n["text"] for n in notes_of(pad["id"])] == ["second", "first"]
+    # The same request again (a retry after a lost response): same answers, no duplicates.
+    r2 = by_seq(sync([dict(o) for o in ops]))
+    assert r2[1]["hash"] == r1[1]["hash"] and r2[2]["id"] == r1[2]["id"] and r2[3]["id"] == r1[3]["id"], (r1, r2)
+    assert len(notes_of(pad["id"])) == 2 and d1(f"SELECT COUNT(*) AS n FROM notepads WHERE npname LIKE '{PREFIX}_v2a%'")[0]["n"] == 1
+
+
+@test
+def v2_new_pad_with_taken_name_gets_a_number():
+    post("/api/find-notepad-by-name", {"npname": f"{PREFIX}_taken"})
+    post("/api/find-notepad-by-name", {"npname": f"{PREFIX}_taken1"})
+    r = by_seq(sync([{"type": "pad.create", "cid": cid(), "name": f"{PREFIX}_taken"}]))[1]
+    assert r["status"] == "renamed" and r["name"] == f"{PREFIX}_taken2", r
+
+
+@test
+def v2_numbering_replaces_characters_at_the_16_character_limit():
+    full = "zz_wt_abcdefghij"  # 16 characters
+    assert len(full) == 16
+    post("/api/find-notepad-by-name", {"npname": full})
+    taken = [full[:15] + str(d) for d in range(1, 10)]  # zz_wt_abcdefghi1 ... 9
+    for name in taken:
+        post("/api/find-notepad-by-name", {"npname": name})
+    r = by_seq(sync([{"type": "pad.create", "cid": cid(), "name": full}]))[1]
+    assert r["status"] == "renamed" and r["name"] == full[:14] + "10", r
+
+
+@test
+def v2_numbering_never_splits_an_emoji():
+    base = "zz_wt_🇯🇵👨‍👩‍👧‍👦abcdefg"  # 6 + 2 emoji + 7 letters... trimmed to 16 graphemes by the server
+    r1 = by_seq(sync([{"type": "pad.create", "cid": cid(), "name": base}]))[1]
+    r2 = by_seq(sync([{"type": "pad.create", "cid": cid(), "name": base}]))[1]
+    assert r2["status"] == "renamed", r2
+    assert r2["name"].startswith("zz_wt_🇯🇵👨‍👩‍👧‍👦") and r2["name"].endswith("1"), "an emoji was split or lost"
+
+
+@test
+def v2_rename_conflict_gets_a_number_and_own_name_is_a_no_op():
+    post("/api/find-notepad-by-name", {"npname": f"{PREFIX}_rn"})
+    h = post("/api/find-notepad-by-name", {"npname": f"{PREFIX}_rn_src"})["nphash"]
+    r = by_seq(sync([{"type": "pad.update", "pad": {"hash": h}, "fields": {"name": f"{PREFIX}_rn"}},
+                     {"type": "pad.update", "pad": {"hash": h}, "fields": {"name": f"{PREFIX}_rn1"}},
+                     {"type": "pad.update", "pad": {"hash": h}, "fields": {"desc": "new desc"}}]))
+    assert r[1]["status"] == "renamed" and r[1]["name"] == f"{PREFIX}_rn1", r[1]
+    assert r[2]["status"] == "ok" and r[2]["name"] == f"{PREFIX}_rn1", r[2]
+    assert pad_named(f"{PREFIX}_rn1")["npdesc"] == "new desc"
+
+
+@test
+def v2_field_level_update_keeps_other_fields():
+    h, npid = new_pad("v2f")
+    nid = post("/api/quick-add", {"nphash": h, "notetext": "original"})["idRemote"]
+    # Another device fixes the text (legacy endpoint); this device only checked the box.
+    post("/api/save-note", {"nphash": h, "ntid": nid, "notetext": "fixed typo", "notecolor": 4})
+    r = by_seq(sync([{"type": "note.update", "pad": {"hash": h}, "note": {"id": nid}, "cid": cid(), "fields": {"checked": 1},
+                      "snapshot": {"text": "original", "color": 0, "checked": 1}}]))[1]
+    assert r["status"] == "ok", r
+    n = notes_of(npid)[0]
+    assert (n["text"], n["color"], n["checked"]) == ("fixed typo", 4, 1), n
+
+
+@test
+def v2_note_deleted_elsewhere_is_recreated_once():
+    h, npid = new_pad("v2r")
+    nid = post("/api/quick-add", {"nphash": h, "notetext": "buy milk"})["idRemote"]
+    post("/api/delete-note", {"nphash": h, "ntid": nid})
+    op = {"type": "note.update", "pad": {"hash": h}, "note": {"id": nid}, "cid": cid(), "fields": {"text": "buy oat milk"},
+          "snapshot": {"text": "buy milk", "color": 2, "checked": 0}}
+    r1 = by_seq(sync([dict(op)]))[1]
+    assert r1["status"] == "recreated" and r1["id"] != nid, r1
+    r2 = by_seq(sync([dict(op)]))[1]  # retry: must update the recreated note, not make another
+    assert r2["status"] == "ok" and r2["id"] == r1["id"], r2
+    rows = notes_of(npid)
+    assert [(n["text"], n["color"]) for n in rows] == [("buy oat milk", 2)], rows
+
+
+@test
+def v2_ops_for_missing_notepad_are_gone_and_rest_still_applies():
+    h, npid = new_pad("v2g")
+    r = by_seq(sync([{"type": "note.create", "cid": cid(), "pad": {"hash": encode(ORPHAN_NPID)}, "text": "x"},
+                     {"type": "pad.update", "pad": {"cid": cid()}, "fields": {"desc": "x"}},
+                     {"type": "note.create", "cid": cid(), "pad": {"hash": h}, "text": "lands"}]))
+    assert r[1]["status"] == "gone" and r[2]["status"] == "gone" and r[3]["status"] == "ok", r
+    assert d1(f"SELECT COUNT(*) AS n FROM notes WHERE npid = {ORPHAN_NPID}")[0]["n"] == 0
+    assert [n["text"] for n in notes_of(npid)] == ["lands"]
+
+
+@test
+def v2_invalid_ops_are_skipped_without_failing_the_request():
+    h, npid = new_pad("v2i")
+    r = by_seq(sync([{"type": "note.create", "cid": "bad", "pad": {"hash": h}, "text": "x"},
+                     {"type": "note.create", "cid": cid(), "pad": {"hash": h}, "text": None},
+                     {"type": "no.such.op"},
+                     {"type": "pad.create", "cid": cid(), "name": ""},
+                     {"type": "note.create", "cid": cid(), "pad": {"hash": h}, "text": "valid"}]))
+    assert [r[i]["status"] for i in range(1, 6)] == ["invalid"] * 4 + ["ok"], r
+    assert [n["text"] for n in notes_of(npid)] == ["valid"]
+
+
+@test
+def v2_delete_is_idempotent_and_works_on_notes_created_in_the_same_request():
+    h, npid = new_pad("v2d")
+    nid = post("/api/quick-add", {"nphash": h, "notetext": "doomed"})["idRemote"]
+    c = cid()
+    r = by_seq(sync([{"type": "note.delete", "pad": {"hash": h}, "note": {"id": nid}},
+                     {"type": "note.delete", "pad": {"hash": h}, "note": {"id": nid}},
+                     {"type": "note.create", "cid": c, "pad": {"hash": h}, "text": "brief"},
+                     {"type": "note.delete", "pad": {"hash": h}, "note": {"cid": c}}]))
+    assert all(x["status"] == "ok" for x in r.values()), r
+    assert notes_of(npid) == []
+
+
+@test
+def v2_reorder_sets_org_and_new_notes_go_on_top():
+    h, npid = new_pad("v2o")
+    ids = [post("/api/quick-add", {"nphash": h, "notetext": t})["idRemote"] for t in ("a", "b", "c")]  # orgs 1..3
+    # Reverse the order, then add a note: it must land above everything.
+    ops = [{"type": "note.update", "pad": {"hash": h}, "note": {"id": i}, "cid": cid(), "fields": {"org": org},
+            "snapshot": {"text": "?", "color": 0, "checked": 0}} for i, org in zip(ids, (3, 2, 1))]
+    ops.append({"type": "note.create", "cid": cid(), "pad": {"hash": h}, "text": "new"})
+    r = by_seq(sync(ops))
+    assert r[4]["org"] == 4, r[4]
+    assert [n["text"] for n in notes_of(npid)] == ["new", "a", "b", "c"]
+
+
+@test
+def v2_rejects_oversized_requests():
+    sync([{"type": "no.such.op"} for _ in range(501)], expect_status=413)
+
+
+@test
+def v2_names_are_unique_even_against_a_racing_insert():
+    # Simulate a name taken between the server's lookup and its write: the unique index must stop a duplicate.
+    post("/api/find-notepad-by-name", {"npname": f"{PREFIX}_race"})
+    try:
+        d1(f"INSERT INTO notepads (npname, npdesc, lastedit) VALUES ('{PREFIX}_race', NULL, datetime('now'))")
+        raise AssertionError("duplicate name was inserted")
+    except SystemExit:
+        pass  # wrangler reported the UNIQUE constraint failure
+
+
 # ---------------------------------------------------------------------------------------------------- runner
 def cleanup():
     pads = f"SELECT id FROM notepads WHERE npname LIKE '{PREFIX}%'"
