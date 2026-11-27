@@ -81,6 +81,7 @@
 		"notepad_launch_timeout": "メモ帳の読み込みがタイムアウトしました。",
 		"rename": "このメモ帳名はすでに使用されています。別の名前を選んでください。",
 		"note_copied": "メモをクリップボードにコピーしました。",
+		"update_available": "Anonynote の新しいバージョンが利用可能です。",
 		"offline": {
 			"enabled_user": "オフラインモードが有効になりました。",
 			"disabled_user": "オフラインモードが無効になりました。",

@@ -64,6 +64,7 @@ define("PAGEDESC", $locale["app"]["meta_desc"]);
 				window.addEventListener('load', function() {
 					navigator.serviceWorker.register('/sw.php').then(function(registration) {
 						console.log('ServiceWorker registration successful with scope: ', registration.scope);
+						swWatchUpdates(registration);
 					}, function(err) {
 						console.log('ServiceWorker registration failed: ', err);
 					});

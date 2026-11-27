@@ -81,6 +81,7 @@
 		"notepad_launch_timeout": "Timeout durante il caricamento del taccuino.",
 		"rename": "Nome del taccuino già in uso. Scegline un altro.",
 		"note_copied": "Nota copiata negli appunti.",
+		"update_available": "È disponibile una nuova versione di Anonynote.",
 		"offline": {
 			"enabled_user": "Modalità offline attivata.",
 			"disabled_user": "Modalità offline disattivata.",

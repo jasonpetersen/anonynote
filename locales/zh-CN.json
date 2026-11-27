@@ -81,6 +81,7 @@
 		"notepad_launch_timeout": "加载记事本超时。",
 		"rename": "该记事本名称已被使用，请选择其他名称。",
 		"note_copied": "笔记已复制到剪贴板。",
+		"update_available": "Anonynote 有新版本可用。",
 		"offline": {
 			"enabled_user": "离线模式已开启。",
 			"disabled_user": "离线模式已关闭。",

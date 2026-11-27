@@ -81,6 +81,7 @@
 		"notepad_launch_timeout": "O carregamento do bloco de notas expirou.",
 		"rename": "Esse nome de bloco de notas já está em uso. Por favor, escolha outro.",
 		"note_copied": "Nota copiada para a área de transferência.",
+		"update_available": "Uma nova versão do Anonynote está disponível.",
 		"offline": {
 			"enabled_user": "Modo offline ativado.",
 			"disabled_user": "Modo offline desativado.",
