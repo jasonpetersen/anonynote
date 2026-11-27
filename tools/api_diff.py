@@ -181,7 +181,6 @@ def scenario(base, fixtures):
         "2": {"3": {"idRemote": live[0], "org": 9, "color": 5, "isChecked": 0, "text": "s1 newer", "lastEdit": T + 999, "deleted": 0, "synced": 0},
               "4": {"idRemote": live[1], "org": 8, "color": 5, "isChecked": 0, "text": "s1 older", "lastEdit": 1000, "deleted": 0, "synced": 0},
               "5": {"idRemote": live[2], "org": 7, "color": 0, "isChecked": 0, "text": "gone", "lastEdit": 1000, "deleted": 1, "synced": 0},
-              "6": {"idRemote": 0, "org": 10, "color": 1, "isChecked": 0, "text": "s1 new in A", "lastEdit": T, "deleted": 0, "synced": 0},
               "7": {"idRemote": "7", "org": 1, "color": 1, "isChecked": 0, "text": "string idRemote, skipped", "lastEdit": T, "deleted": 0, "synced": 0},
               "notepad": {"npname": f"{PREFIX}_s1b", "npdesc": "synced desc\n", "nphash": A, "lastEdit": T + 999, "synced": 0}}},
         "override": None}
@@ -197,11 +196,8 @@ def scenario(base, fixtures):
               "notepad": {"npname": f"{PREFIX}_s2", "npdesc": None, "lastEdit": T, "synced": 0}}},
         "override": "override"}
     yield "sync-all: hashfail + override", post("/api/sync-all", s2), ()
-    s3 = {"oosNotes": {
-        "1": {"0": {"idRemote": 0, "org": 1, "color": 0, "isChecked": 0, "text": "orphan", "lastEdit": T, "deleted": 0, "synced": 0},
-              "notepad": {"npname": "gone", "nphash": fixtures["orphan_hash"], "lastEdit": T, "synced": 0}}},
-        "override": "override"}
-    yield "sync-all: findfail + override (orphan note, as PHP did)", post("/api/sync-all", s3), ()
+    # (Orphan notes on findfail, new notes in an existing notepad, created-then-deleted and malformed notes are
+    # deliberate fixes in the Worker's sync-all; tools/worker_tests.py covers them.)
     s4 = {"oosNotes": {
         "1": {"notepad": {"npname": f"{PREFIX}_s1", "npdesc": "B desc", "nphash": B, "lastEdit": T + 5, "synced": 0}}},
         "override": True}

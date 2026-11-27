@@ -8,6 +8,13 @@
 //      If it would have rolled back, run nothing.
 // Known difference: when the PHP rolled back, it still reported a hash for each new notepad it had inserted and then
 // discarded; here those hashes are null. The browser ignores them in that case (it only shows the warnings).
+//
+// Deliberate fixes over the PHP (this endpoint only serves front ends from before Sync v2):
+//   1. A note created and deleted while offline (idRemote 0, deleted) is skipped instead of inserted.
+//   2. Notes for a notepad that doesn't exist (findfail) are skipped instead of saved as orphans.
+//   3. New notes go above the notepad's existing notes, in their relative order, instead of taking the client's
+//      org (which ignored notes added elsewhere and could collide).
+//   4. A note whose text isn't a string or number is skipped instead of failing the whole sync.
 import { NOTE_MAX_CHAR, NPDESC_MAX_CHAR, NPNAME_MAX_CHAR, field, json, npDecode, npEncode, npidFrom } from "../lib/common.js";
 import { asNumber, filterBool, filterInt, now, phpDate, stripNewlines, strtotime, truncateGraphemes } from "../lib/php.js";
 
@@ -81,8 +88,8 @@ export async function syncAll({ env, body }) {
 				out.warning = true;
 			} else {
 				const npid = npidFrom(ids);
-				target = { id: npid }; // set before the existence check, exactly as the PHP did
 				const row = pads.get(npid);
+				if (row) target = { id: npid }; // fix 2: the PHP set this before the existence check, creating orphans
 				if (!row) {
 					res.result = "findfail";
 					out.warning = true;
@@ -112,6 +119,7 @@ export async function syncAll({ env, body }) {
 		const npidExpr = target.name !== undefined
 			? { sql: "(SELECT id FROM notepads WHERE npname = ?6 ORDER BY id DESC LIMIT 1)", arg: target.name }
 			: { sql: "?6", arg: target.id };
+		const newNotes = [];
 		for (const [key, note] of Object.entries(v)) {
 			if (key === "notepad") continue;
 			const idRemote = field(note, "idRemote");
@@ -122,14 +130,16 @@ export async function syncAll({ env, body }) {
 			const c = filterInt(color, 0, 8);
 			if (c === false || c === 0) color = 0;
 			const checked = filterBool(field(note, "isChecked")) ? 1 : 0;
-			const text = truncateGraphemes(field(note, "text"), NOTE_MAX_CHAR);
+			let text = field(note, "text");
+			if (typeof text === "number") text = String(text);
+			if (typeof text !== "string") continue; // fix 4: skip a malformed note rather than fail the whole sync
+			text = truncateGraphemes(text, NOTE_MAX_CHAR);
 			let noteLastEdit = asNumber(field(note, "lastEdit"));
 			if (noteLastEdit !== null && noteLastEdit > t) noteLastEdit = t;
 			const deleted = filterBool(field(note, "deleted"));
 			if (idRemote === 0) {
-				// NEW NOTE
-				writes.push(env.DB.prepare(`INSERT INTO notes (npid, org, color, checked, text, lastedit) VALUES (${npidExpr.sql}, ?1, ?2, ?3, ?4, ?5)`)
-					.bind(org, color, checked, text, ts, npidExpr.arg));
+				// NEW NOTE (queued below, so they can be placed in order). Fix 1: created and deleted offline means skip.
+				if (!deleted) newNotes.push({ org, color, checked, text });
 			} else {
 				// EXISTING NOTE: it must still exist and be in the notepad the client says it is.
 				const row = notes.get(idRemote);
@@ -144,6 +154,15 @@ export async function syncAll({ env, body }) {
 					row.lastEdit = t;
 				}
 			}
+		}
+		// Fix 3: insert new notes lowest client org first, each taking the notepad's current MAX(org) + 1, so they land
+		// above everything already there and keep the order they had on the device.
+		newNotes.sort((a, b) => a.org - b.org);
+		for (const n of newNotes) {
+			writes.push(env.DB.prepare(
+				`INSERT INTO notes (npid, org, color, checked, text, lastedit) ` +
+				`SELECT ${npidExpr.sql}, COALESCE(MAX(org), 0) + 1, ?2, ?3, ?4, ?5 FROM notes WHERE npid = ${npidExpr.sql}`
+			).bind(null, n.color, n.checked, n.text, ts, npidExpr.arg));
 		}
 	}
 
