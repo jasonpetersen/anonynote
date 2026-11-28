@@ -1188,7 +1188,8 @@ function buildNotepad(arg, scrPos, elem) {
 	let renderFrom = function(records) {
 		let ordered = Object.keys(records).map(function(k) { return [Number(k), records[k]]; })
 			.filter(function(e) { return !e[1]["deleted"]; })
-			.sort(function(a, b) { return b[1]["org"] - a[1]["org"]; });
+			// highest org first; notes sharing an org (old data has some) by server ID, as the server orders them; never-synced last
+			.sort(function(a, b) { return (b[1]["org"] - a[1]["org"]) || ((a[1]["idRemote"] || Number.MAX_SAFE_INTEGER) - (b[1]["idRemote"] || Number.MAX_SAFE_INTEGER)); });
 		let allNotes = "";
 		ordered.forEach(function(e) { allNotes += rowBuilder(e[0], e[1]["idRemote"], e[1]["color"], e[1]["isChecked"], e[1]["text"]); });
 		buildNotepadRender(arg, scrPos, elem, ordered.length > 0, allNotes);

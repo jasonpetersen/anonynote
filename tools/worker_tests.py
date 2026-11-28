@@ -330,7 +330,8 @@ def main():
     assert d1(f"SELECT COUNT(*) AS n FROM notepads WHERE npname LIKE '{PREFIX}%'")[0]["n"] == 0, "leftover zz_wt notepads"
     os.makedirs("data", exist_ok=True)
     log = open("data/wrangler-dev-tests.log", "w")
-    dev = subprocess.Popen(["npx", "wrangler", "dev", "--port", "8787"], stdout=log, stderr=subprocess.STDOUT)
+    # --local-upstream: the routes in wrangler.jsonc would otherwise make local requests look like anonynote.org
+    dev = subprocess.Popen(["npx", "wrangler", "dev", "--port", "8787", "--local-upstream", "localhost:8787"], stdout=log, stderr=subprocess.STDOUT)
     fails = 0
     try:
         for _ in range(60):

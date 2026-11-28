@@ -292,7 +292,8 @@ def main():
                               "ORDER BY id").split("\n") if l]
     fixtures = {"names": names, "orphan_hash": php_encode(ORPHAN_NPID)}
     log = open("data/wrangler-dev.log", "w")
-    dev = subprocess.Popen(["npx", "wrangler", "dev", "--port", "8787"], stdout=log, stderr=subprocess.STDOUT)
+    # --local-upstream: the routes in wrangler.jsonc would otherwise make local requests look like anonynote.org
+    dev = subprocess.Popen(["npx", "wrangler", "dev", "--port", "8787", "--local-upstream", "localhost:8787"], stdout=log, stderr=subprocess.STDOUT)
     try:
         for _ in range(60):
             try:

@@ -38,7 +38,8 @@ export async function buildNotepad({ env, query }) {
 		env.DB.prepare("SELECT npname, npdesc, lastedit FROM notepads WHERE id = ?1").bind(npid),
 		// rows come back already shaped like the response, dates converted by the database (cheaper in the Worker)
 		env.DB.prepare("SELECT id, org, color, checked AS isChecked, text, CAST(strftime('%s', lastedit) AS INTEGER) AS lastEdit " +
-			"FROM notes WHERE npid = ?1 ORDER BY org DESC").bind(npid),
+			// ties on org (they exist in old data) break by id ascending, the order the PHP site showed them in
+			"FROM notes WHERE npid = ?1 ORDER BY org DESC, id ASC").bind(npid),
 	]);
 	const row = pad.results[0];
 	const out = {
