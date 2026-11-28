@@ -11,7 +11,7 @@
 // Edits to the same item merge into one entry. rev increases on every change, so the sender can tell whether an item
 // changed again while its request was in flight (then the entry stays, and is sent again).
 //
-// The server (src/api/sync2.js) is safe to repeat: new notes and notepads carry a random receipt ID (cid), so a resend
+// The server (src/api/sync.js) is safe to repeat: new notes and notepads carry a random receipt ID (cid), so a resend
 // after a timeout can't create duplicates. It merges field by field (last arrival wins), gives a conflicting notepad name
 // a number, and recreates a note edited here but deleted elsewhere.
 

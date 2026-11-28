@@ -5,8 +5,8 @@ import { readJsonBody } from "./lib/common.js";
 import { appPage, articlePage, notFoundPage, notepadJson, serviceWorker, sitemap } from "./pages/routes.js";
 import { buildNotepad, changeNotepadDesc, deleteAllNotes, findNotepadByHash, findNotepadByName, renameNotepad } from "./api/notepads.js";
 import { changeColor, changeColorAll, checkAllBox, checkBox, deleteNote, quickAdd, reorderEntry, saveNote } from "./api/notes.js";
-import { syncAll } from "./api/sync.js";
-import { sync } from "./api/sync2.js";
+import { syncAll } from "./api/sync-legacy.js";
+import { sync } from "./api/sync.js";
 import { sendContact } from "./api/contact.js";
 
 // GET endpoints read the query string; the rest read a JSON body (the PHP didn't check the method, and neither do we).
