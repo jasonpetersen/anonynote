@@ -1209,6 +1209,10 @@ function buildNotepad(arg, scrPos, elem) {
 					errorModal("manual", locale.modal.error.critical);
 					return;
 				}
+				if (postData["npname"] === null) {// the notepad no longer exists on the server (removed from the database)
+					notepadGone(notepadIdLocal, arg);
+					return;
+				}
 				let npdescCheck = ((postData["npdesc"] == "") || (postData["npdesc"] == null) || (typeof postData["npdesc"] === 'undefined')) ? void 0 : postData["npdesc"];
 				if ((!hasPendingPad(notepadIdLocal)) && ((catalog[notepadIdLocal]["npname"] != postData["npname"]) || (catalog[notepadIdLocal]["npdesc"] != npdescCheck))) {
 					catalog[notepadIdLocal]["npname"] = postData["npname"];
@@ -1501,6 +1505,28 @@ function changeNotepadDesc() {
 	catalog[notepadIdLocal]["npdesc"] = (document.getElementById('np-desc-textarea').value == "") ? void 0 : document.getElementById('np-desc-textarea').value;
 	catalog[notepadIdLocal]["lastEdit"] = getUnixTimestamp();
 	recordPadChange(notepadIdLocal, catalog[notepadIdLocal]["nphash"] ? 'update' : 'create', ['desc']);
+}
+
+// The server says this notepad doesn't exist (it was removed from the database): forget it on this device, including
+// any changes still waiting to be sent, and fall back to the home page with a message instead of an empty, nameless page.
+function notepadGone(npid, arg) {
+	outboxForgetNotepad(npid);
+	notepadIdLocal = void 0;
+	if (document.getElementById('home').classList.contains('active-loc')) {// opened from the home page: just stay there
+		userControl("open");
+		statusIndicator("error");
+		updateState("home", "replace");
+	} else if (arg == "start") {// launching straight into it
+		userControl("open");
+		buildHome("start");
+	} else {// coming back to it (Back button, refresh)
+		userControl("open");
+		statusIndicator("error");
+		buildHome("jump");
+		updateState("home", "replace");// "jump" leaves the address alone; don't leave the dead /np/ link in the address bar
+	}
+	buildRecentNotepads();
+	popupMsg(locale.popup.find_notepad_launch_fail, "red");
 }
 
 // create or destroy the notepad root as a result of it becoming empty or getting its first note

@@ -512,6 +512,30 @@ async function idbNotepadMerge(npid, serverNotes) {
 	}
 }
 
+// Forget a notepad on this device: its catalog entry, its stored notes and any outbox entries for it.
+async function outboxForgetNotepad(npid) {
+	delete catalog[npid];
+	delete notepads[npid];
+	let keys = [];
+	outbox.forEach(function(m) { if (m.npid == npid) keys.push(m.key); });
+	keys.forEach(function(k) { outbox.delete(k); });
+	if (!idbSupport) return;
+	let db = await idb.openDB(idbDB);
+	try {
+		let stores = ['catalog', OUTBOX_STORE];
+		let hasNotes = db.objectStoreNames.contains(String(npid));
+		if (hasNotes) stores.push(String(npid));
+		let tx = db.transaction(stores, 'readwrite');
+		tx.objectStore('catalog').delete(Number(npid));
+		let ob = tx.objectStore(OUTBOX_STORE);
+		for (let m of await ob.getAll()) if (m.npid == npid) ob.delete(m.key);
+		if (hasNotes) tx.objectStore(String(npid)).clear();
+		await tx.done;
+	} finally {
+		db.close();
+	}
+}
+
 //** SETUP AND UPGRADE **//
 
 // Make sure the per-notepad object store exists (creating one needs a database version upgrade).
