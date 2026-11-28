@@ -6,6 +6,12 @@
   // Production is reachable only through anonynote.org (attached at cutover), never at a workers.dev address.
   "workers_dev": false,
   "preview_urls": false,
+  // Live since 7.0.0: routes on the existing proxied DNS records (which still point at the old server). Rollback is
+  // removing these two routes; the old server then answers again at once.
+  "routes": [
+    { "pattern": "anonynote.org/*", "zone_name": "anonynote.org" },
+    { "pattern": "www.anonynote.org/*", "zone_name": "anonynote.org" }
+  ],
   // Static files are served straight from public/ (not counted as Worker requests); unmatched paths run the Worker.
   "assets": {
     "directory": "./public",
