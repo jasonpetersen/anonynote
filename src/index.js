@@ -39,9 +39,10 @@ const SECURITY_HEADERS = {
 	"Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
 };
 
-function withSecurityHeaders(response) {
+function withSecurityHeaders(response, env) {
 	const r = new Response(response.body, response);
 	for (const [k, v] of Object.entries(SECURITY_HEADERS)) r.headers.set(k, v);
+	if (env.NOINDEX === "1") r.headers.set("X-Robots-Tag", "noindex, nofollow"); // staging: keep it out of search results
 	return r;
 }
 
@@ -100,6 +101,6 @@ async function handleApi(request, env, name) {
 
 export default {
 	async fetch(request, env) {
-		return withSecurityHeaders(await route(request, env));
+		return withSecurityHeaders(await route(request, env), env);
 	},
 };

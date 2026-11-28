@@ -12,12 +12,28 @@
   },
   // Import the inlined homepage logo as text.
   "rules": [{ "type": "Text", "globs": ["**/*.svg"], "fallthrough": true }],
+  // Production. The database is created at cutover; until then this placeholder only serves local development.
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "anonynote",
-      // placeholder until the real database is created on Cloudflare (needs `wrangler login`)
       "database_id": "00000000-0000-0000-0000-000000000000"
     }
-  ]
+  ],
+  "env": {
+    // Staging: npx wrangler deploy --env staging  ->  https://anonynote-staging.<subdomain>.workers.dev
+    // Synthetic data only, its own Hashids salt, no Google Tag Manager, and not indexed by search engines.
+    // Secrets are set separately (npx wrangler secret put NAME --env staging); they are never in this file.
+    "staging": {
+      "name": "anonynote-staging",
+      "vars": { "NOINDEX": "1" },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "anonynote-staging",
+          "database_id": "e4e4053a-c72b-4c67-8551-f2b1470c470d"
+        }
+      ]
+    }
+  }
 }

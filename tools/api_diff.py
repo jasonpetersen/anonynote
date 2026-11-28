@@ -103,7 +103,9 @@ def scenario(base, fixtures):
     # Grapheme rules shared by old and new ICU only. The rainbow flag (emoji ZWJ) and Devanagari conjuncts like ksha are one
     # character in the Worker (Unicode 15.1+, matching the browser's Intl.Segmenter) but two in MAMP's ICU 57 PHP.
     tricky = ["é", "🇯🇵", "👨‍👩‍👧‍👦", "👍🏽", "각", "a", " ", "x\u0085"]
-    long_text = "".join(tricky[i % len(tricky)] for i in range(65540))
+    # Over the limit in single-unit characters, where the PHP (65,535 graphemes) and the Worker (65,535 UTF-16 units,
+    # tidied at a grapheme boundary) agree. Multi-unit text over the limit is a deliberate difference: worker_tests.py.
+    long_text = "".join("abcé xyz"[i % 8] for i in range(65540))
     for label, text in [("plain", "first"), ("newlines+unicode", "two\r\nlines ✅   end"), ("over 65535 graphemes", long_text)]:
         r = post("/api/quick-add", {"nphash": A, "notetext": text})
         ctx.setdefault("notes", []).append((r["json"] or {}).get("idRemote"))

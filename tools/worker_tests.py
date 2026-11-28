@@ -305,6 +305,19 @@ def v2_names_are_unique_even_against_a_racing_insert():
         pass  # wrangler reported the UNIQUE constraint failure
 
 
+@test
+def note_text_cap_is_cheap_and_never_splits_an_emoji():
+    # 65,535 is the limit in UTF-16 units; an emoji straddling the cut is dropped whole rather than split.
+    h, npid = new_pad("cap")
+    text = "a" * 65530 + "👨‍👩‍👧‍👦" * 10
+    r = post("/api/quick-add", {"nphash": h, "notetext": text})
+    assert r["result"] == "success" and r["ssv"] is True, r
+    assert r["text"] == "a" * 65530, f"kept {len(r['text'])} units"
+    r2 = sync([{"type": "note.create", "cid": cid(), "pad": {"hash": h}, "text": "👍🏽" * 30000}])
+    stored = d1(f"SELECT length(text) AS n FROM notes WHERE npid = {npid} ORDER BY id DESC LIMIT 1")[0]["n"]
+    assert r2["results"][0]["status"] == "ok" and stored == 16383 * 2, f"stored {stored} characters"  # SQLite length() counts code points
+
+
 # ---------------------------------------------------------------------------------------------------- runner
 def cleanup():
     pads = f"SELECT id FROM notepads WHERE npname LIKE '{PREFIX}%'"

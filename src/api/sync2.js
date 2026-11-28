@@ -17,7 +17,7 @@
 // Request:  { "ops": [ { "seq": 1, "type": "pad.create", "cid": "...", "name": "groceries", "desc": "" }, ... ] }
 // Response: { "time": <unix seconds>, "results": [ { "seq": 1, "status": "ok", "hash": "34R8p7", "name": "groceries" }, ... ] }
 import { NOTE_MAX_CHAR, NPDESC_MAX_CHAR, NPNAME_MAX_CHAR, field, json, npDecode, npEncode, npidFrom } from "../lib/common.js";
-import { filterBool, filterInt, now, phpDate, stripNewlines, truncateGraphemes } from "../lib/php.js";
+import { filterBool, filterInt, now, phpDate, stripNewlines, capText, truncateGraphemes } from "../lib/php.js";
 import { nameCandidates } from "../lib/names.js";
 
 export const MAX_OPS = 500;
@@ -27,7 +27,7 @@ const CID = /^[A-Za-z0-9-]{8,64}$/;
 // ---- input cleaning (same limits and sanitising as the v1 endpoints)
 const cleanName = (v) => (typeof v === "string" ? truncateGraphemes(stripNewlines(v), NPNAME_MAX_CHAR) : "");
 const cleanDesc = (v) => (v === null || v === undefined ? "" : typeof v === "string" ? truncateGraphemes(stripNewlines(v), NPDESC_MAX_CHAR) : null);
-const cleanText = (v) => (typeof v === "string" ? truncateGraphemes(v, NOTE_MAX_CHAR) : typeof v === "number" ? String(v) : null);
+const cleanText = (v) => (typeof v === "string" ? capText(v, NOTE_MAX_CHAR) : typeof v === "number" ? String(v) : null);
 const cleanColor = (v) => { const c = filterInt(v, 0, 8); return c === false ? 0 : c; };
 const cleanChecked = (v) => (filterBool(v) ? 1 : 0);
 const cleanOrg = (v) => (Number.isInteger(v) && v >= 1 && v <= 1e9 ? v : null);

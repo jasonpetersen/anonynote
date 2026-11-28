@@ -16,7 +16,7 @@
 // a number, and recreates a note edited here but deleted elsewhere.
 
 const OUTBOX_STORE = 'outbox';
-const SYNC_BATCH = 200;// operations per request (the server accepts up to 500)
+const SYNC_BATCH = 25;// operations per request: keeps each one well inside the free plan's 10 ms of CPU (the server accepts up to 500)
 const SYNC_TIMEOUT = 30000;// milliseconds; generous, since a resend is harmless
 const SYNC_RETRY = [2, 5, 15, 30, 60];// seconds to wait before successive retries after a failure
 const NOTE_FIELDS = { text: 'text', color: 'color', checked: 'isChecked', org: 'org' };// server field -> local record field
@@ -24,6 +24,7 @@ const NOTE_FIELDS = { text: 'text', color: 'color', checked: 'isChecked', org: '
 let outbox = new Map();// in-memory mirror of the outbox store (the store itself is authoritative, shared by all tabs)
 let outboxBusy = false, outboxAgain = false, outboxRetryIdx = 0, outboxRetryTimer = null, outboxKickTimer = null;
 let outboxSeq = 0;
+let outboxBatchSize = SYNC_BATCH;// halves after a failed send (down to 1), doubles back after successes
 
 // A random UUID. crypto.randomUUID() needs a secure context, which a LAN test address (http://192.168.x.x) isn't.
 function newCid() {
@@ -174,6 +175,10 @@ async function outboxFlush() {
 	} catch (err) {
 		failed = true;
 		console.warn('Sync attempt failed; it will be retried.', err);
+		// A smaller batch is cheaper and isolates a change the server can't take. If even a single change keeps failing
+		// with a server error, move it to the back of the queue so everything else still gets through.
+		if (outboxBatchSize === 1 && err && err.serverError && err.marker) await outboxRequeue(err.marker);
+		outboxBatchSize = Math.max(1, Math.floor(outboxBatchSize / 2));
 		outboxScheduleRetry();
 	} finally {
 		outboxBusy = false;
@@ -211,7 +216,7 @@ async function outboxSendOnce(notices) {
 	let data = await outboxLoad();
 	// Notepads first (creations before renames), then notes in the order they were changed.
 	let rank = function(m) { return m.type === 'pad' ? (m.kind === 'create' ? 0 : 1) : 2; };
-	let markers = data.markers.sort(function(a, b) { return rank(a) - rank(b) || a.seq - b.seq; }).slice(0, SYNC_BATCH);
+	let markers = data.markers.sort(function(a, b) { return rank(a) - rank(b) || a.seq - b.seq; }).slice(0, outboxBatchSize);
 	if (!markers.length) return 0;
 	let ops = [], sent = [], drop = [], cidWrites = [];
 	markers.forEach(function(m) {
@@ -251,8 +256,15 @@ async function outboxSendOnce(notices) {
 	let results = [];
 	if (ops.length) {
 		statusIndicator("process");
-		let response = await outboxPost(ops);
+		let response;
+		try {
+			response = await outboxPost(ops);
+		} catch (err) {
+			if (err && err.serverError && sent.length === 1) err.marker = sent[0].m;
+			throw err;
+		}
 		results = response.results || [];
+		outboxBatchSize = Math.min(SYNC_BATCH, outboxBatchSize * 2);
 	}
 	await outboxApply(sent, results, drop, notices);
 	return markers.length;
@@ -268,12 +280,30 @@ function outboxPost(ops) {
 		body: JSON.stringify({ ops: ops })
 	}).then(function(r) {
 		clearTimeout(timer);
-		if (!r.ok) throw new Error(`HTTP ${r.status}`);
+		if (!r.ok) { let e = new Error(`HTTP ${r.status}`); e.serverError = true; throw e; }
 		return r.json();
 	}, function(err) {
 		clearTimeout(timer);
 		throw err;
 	});
+}
+
+// Send this change last from now on (it keeps its contents; it just stops blocking the others).
+async function outboxRequeue(marker) {
+	let cur = outbox.get(marker.key);
+	if (!cur) return;
+	let moved = Object.assign({}, cur, { seq: nextSeq() });
+	outbox.set(marker.key, moved);
+	if (!idbSupport) return;
+	let db = await idb.openDB(idbDB);
+	try {
+		let tx = db.transaction(OUTBOX_STORE, 'readwrite');
+		let stored = await tx.objectStore(OUTBOX_STORE).get(marker.key);
+		if (stored) tx.objectStore(OUTBOX_STORE).put(Object.assign(stored, { seq: moved.seq }));
+		await tx.done;
+	} finally {
+		db.close();
+	}
 }
 
 async function outboxSaveCids(writes) {

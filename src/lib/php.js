@@ -100,6 +100,21 @@ export function asNumber(v) {
 	return null;
 }
 
+// The note length limit, cheaply. Walking 65,535 graphemes costs too much CPU for the free plan's 10 ms per request, so
+// cut at `max` UTF-16 units instead and only tidy the end, so an emoji or accented letter is never split. The result is
+// never more than `max` graphemes; a note full of emoji is cut a little earlier than an exact grapheme count would.
+// (Deliberate change from the PHP, which counted graphemes exactly.)
+export function capText(s, max) {
+	if (typeof s !== "string" || s.length <= max) return s;
+	const from = Math.max(0, max - 64);
+	let cut = from;
+	for (const { index } of graphemes.segment(s.slice(from, max + 64))) {
+		if (from + index > max) break;
+		cut = from + index;// the last grapheme boundary at or before max
+	}
+	return s.slice(0, cut);
+}
+
 // time()
 export function now() {
 	return Math.floor(Date.now() / 1000);

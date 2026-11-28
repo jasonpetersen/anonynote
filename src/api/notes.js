@@ -1,7 +1,7 @@
 // Note-level endpoints, ported from api/quick-add.php, save-note.php, delete-note.php, change-color.php,
 // change-color-all.php, check-box.php, check-all-box.php and reorder-entry.php. Responses match the PHP field for field.
 import { NOTE_MAX_CHAR, field, json, npDecode, npidFrom } from "../lib/common.js";
-import { filterBool, filterInt, looseEqualsZero, now, phpDate, phpTruthy, truncateGraphemes } from "../lib/php.js";
+import { filterBool, filterInt, looseEqualsZero, now, phpDate, phpTruthy, capText } from "../lib/php.js";
 
 // The PHP colour check: `if (filter_var($c, FILTER_VALIDATE_INT, 0..8) == false) { $c = 0; $ssv = true; }`.
 // Note that a valid 0 also counts as false there, and a valid value is passed through with its original type.
@@ -12,7 +12,7 @@ function checkColor(input) {
 
 // The PHP note text check: truncate to 65535 graphemes; ssv when that changed it.
 function checkText(input) {
-	const text = truncateGraphemes(input, NOTE_MAX_CHAR);
+	const text = capText(input, NOTE_MAX_CHAR);
 	return { text, ssv: text !== input };
 }
 

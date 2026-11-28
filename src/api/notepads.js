@@ -36,7 +36,9 @@ export async function buildNotepad({ env, query }) {
 	const npid = npidFrom(ids);
 	const [pad, notes] = await env.DB.batch([
 		env.DB.prepare("SELECT npname, npdesc, lastedit FROM notepads WHERE id = ?1").bind(npid),
-		env.DB.prepare("SELECT id, org, color, checked, text, lastedit FROM notes WHERE npid = ?1 ORDER BY org DESC").bind(npid),
+		// rows come back already shaped like the response, dates converted by the database (cheaper in the Worker)
+		env.DB.prepare("SELECT id, org, color, checked AS isChecked, text, CAST(strftime('%s', lastedit) AS INTEGER) AS lastEdit " +
+			"FROM notes WHERE npid = ?1 ORDER BY org DESC").bind(npid),
 	]);
 	const row = pad.results[0];
 	const out = {
@@ -46,9 +48,7 @@ export async function buildNotepad({ env, query }) {
 		npdesc: row && row.npdesc !== null ? row.npdesc : null,
 		lastEdit: row ? strtotime(row.lastedit) : null,
 	};
-	notes.results.forEach((n, i) => {
-		out[i] = { id: n.id, org: n.org, color: n.color, isChecked: n.checked, text: n.text, lastEdit: strtotime(n.lastedit) };
-	});
+	notes.results.forEach((n, i) => { out[i] = n; });
 	return json(out);
 }
 

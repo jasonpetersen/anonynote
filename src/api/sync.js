@@ -16,7 +16,7 @@
 //      org (which ignored notes added elsewhere and could collide).
 //   4. A note whose text isn't a string or number is skipped instead of failing the whole sync.
 import { NOTE_MAX_CHAR, NPDESC_MAX_CHAR, NPNAME_MAX_CHAR, field, json, npDecode, npEncode, npidFrom } from "../lib/common.js";
-import { asNumber, filterBool, filterInt, now, phpDate, stripNewlines, strtotime, truncateGraphemes } from "../lib/php.js";
+import { asNumber, filterBool, filterInt, now, phpDate, stripNewlines, strtotime, capText, truncateGraphemes } from "../lib/php.js";
 
 export async function syncAll({ env, body }) {
 	const t = now();
@@ -133,7 +133,7 @@ export async function syncAll({ env, body }) {
 			let text = field(note, "text");
 			if (typeof text === "number") text = String(text);
 			if (typeof text !== "string") continue; // fix 4: skip a malformed note rather than fail the whole sync
-			text = truncateGraphemes(text, NOTE_MAX_CHAR);
+			text = capText(text, NOTE_MAX_CHAR);
 			let noteLastEdit = asNumber(field(note, "lastEdit"));
 			if (noteLastEdit !== null && noteLastEdit > t) noteLastEdit = t;
 			const deleted = filterBool(field(note, "deleted"));
