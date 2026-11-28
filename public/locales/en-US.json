@@ -1,0 +1,148 @@
+{
+	"core": {
+		"app_name": "Anonynote",
+		"lang": "English",
+		"lang_code": "en-US"
+	},
+	"themes": {
+		"light": "Light",
+		"dark": "Dark",
+		"desert_sunset": "Desert Sunset"
+	},
+	"header": {
+		"menu": "Menu",
+		"settings": "Settings",
+		"offline_mode": "Offline mode"
+	},
+	"app": {
+		"title": "App",
+		"tagline": "A Free Note Taking Progressive Web App",
+		"meta_desc": "A free Progressive Web App for anonymously saving, retrieving and organizing notes. No accounts or logins! Quickly access important data from all of your devices.",
+		"input_label": "Type a new or existing <br class='visible-sm'/>notepad name",
+		"info": "Case-sensitive, any characters accepted, max 16",
+		"recent": "Recent notepads",
+		"recent_label": "Or select a recently opened notepad"
+	},
+	"about": {
+		"title": "About",
+		"meta_desc": "A 100% free Progressive Web App, designed for a fast-moving, multi-device world. We believe that saving, retrieving and organizing notes should be quick and easy."
+	},
+	"credits": {
+		"title": "Credits",
+		"meta_desc": "This was a lot of work. Many people's efforts played a part. Here the creator takes a bow and offers acknowledgment and gratitude."
+	},
+	"contact": {
+		"title": "Contact",
+		"meta_desc": "Praise, criticism, or sass: I'd love to hear from you! I want to make this web app the best it can possibly be. Your voice would help us get there."
+	},
+	"error": {
+		"title": "404",
+		"meta_desc": "Something went wrong."
+	},
+	"notepad": {
+		"home": "Home",
+		"refresh": "Refresh",
+		"api": "API",
+		"sort": "Sort",
+		"sort_az": "A to Z",
+		"sort_za": "Z to A",
+		"sort_color": "Color",
+		"sort_checked": "Checked",
+		"sort_unchecked": "Unchecked",
+		"quick_add_placeholder": "Enter short note",
+		"quick_add_label": "Create quick note",
+		"save": "Save changes",
+		"desc_placeholder": "Enter a notepad description",
+		"desc_char": "characters",
+		"empty_msg": "There are no notes",
+		"empty_tip": "Tip: return here by either retyping the notepad name or bookmarking this page",
+		"expand": "Read more",
+		"moveup": "Move up",
+		"movedown": "Move down",
+		"options": "Options",
+		"reorder": "Drag to re-order",
+		"delete_all": "Delete all",
+		"edit": "Edit",
+		"check": "Check",
+		"check_all": "Check all",
+		"change_color": "Change color",
+		"change_colors": "Change all colors",
+		"note_copy": "Copy to clipboard",
+		"note_copy_success": "Copied",
+		"add_new": "Add note",
+		"sticky_toggle": "Toggle tools",
+		"go_to_top": "Go to top"
+	},
+	"popup": {
+		"empty": "You must enter something here.",
+		"install": "Add Anonynote to your home screen",
+		"find_notepad_launch_fail": "Unable to locate notepad. Falling back to home page.",
+		"notepad_launch_timeout": "Timeout loading notepad.",
+		"rename": "Notepad name already in use. Please choose another.",
+		"note_copied": "Note copied to clipboard.",
+		"update_available": "A new version of Anonynote is available.",
+		"offline": {
+			"enabled_user": "Offline mode enabled.",
+			"disabled_user": "Offline mode disabled.",
+			"enabled_sys": "Connection error. Offline mode enabled.",
+			"disabled_sys": "Connection re-established. Offline mode disabled."
+		}
+	},
+	"modal": {
+		"delete_all": "Are you sure you want to delete all notes from this notepad?",
+		"api": {
+			"prompt": "JSON API",
+			"prompt_detail": "Access this notepad's data programmatically at the following URL"
+		},
+		"sort": "Sort the notepad by the method below",
+		"settings": {
+			"title": "Settings",
+			"about": "About",
+			"app_version": "App version",
+			"appearance": "Appearance",
+			"language": "Language",
+			"data": "Data",
+			"data_detail": "To troubleshoot any problems, or to clear note data off of your local device, you may want to purge the IndexedDB database. Doing so will delete all unsynced notes created in Offline Mode.",
+			"purge_idb": "Purge Local Database"
+		},
+		"sync": {
+			"renamed": {
+				"prompt_one": "A notepad was renamed",
+				"detail_one": "This notepad name was already taken, so it's been changed.",
+				"prompt_other": "Some notepads were renamed",
+				"detail_other": "These notepad names were already taken, so they've been changed."
+			}
+		},
+		"error": {
+			"retry": "Please try again.",
+			"timeout": "Connection error. Please try again.",
+			"http_code_403": "Connection error. Access forbidden.",
+			"http_code_404": "Connection error. File missing.",
+			"http_code_408": "Connection error. Access timeout.",
+			"http_code_500": "Database connection or query error.",
+			"catchall": "Something went wrong.",
+			"critical": "System error. Please contact us if this persists."
+		}
+	},
+	"edit": {
+		"pick": "Pick a color",
+		"placeholder": "Enter note here"
+	},
+	"general": {
+		"yes": "Yes",
+		"no": "No",
+		"cancel": "Cancel",
+		"continue": "Continue",
+		"reload": "Reload",
+		"retry": "Retry",
+		"close": "Close",
+		"save": "Save",
+		"delete": "Delete",
+		"next": "Next",
+		"previous": "Previous",
+		"back": "Back",
+		"error": "Error",
+		"online": "Online",
+		"offline": "Offline"
+	}
+}

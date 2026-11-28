@@ -1,0 +1,49 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "anonynote",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-27",
+  // Production is reachable only through anonynote.org (attached at cutover), never at a workers.dev address.
+  "workers_dev": false,
+  "preview_urls": false,
+  // Live since 7.0.0: routes on the existing proxied DNS records (which still point at the old server). Rollback is
+  // removing these two routes; the old server then answers again at once.
+  "routes": [
+    { "pattern": "anonynote.org/*", "zone_name": "anonynote.org" },
+    { "pattern": "www.anonynote.org/*", "zone_name": "anonynote.org" }
+  ],
+  // Static files are served straight from public/ (not counted as Worker requests); unmatched paths run the Worker.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
+  // Import the inlined homepage logo as text.
+  "rules": [{ "type": "Text", "globs": ["**/*.svg"], "fallthrough": true }],
+  // Production database (created 2026-11-27, region ENAM). Local development uses a local copy under .wrangler/.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "anonynote",
+      "database_id": "8437c01a-b8ab-4949-87d3-d2db8d2dd769"
+    }
+  ],
+  "env": {
+    // Staging: npx wrangler deploy --env staging  ->  https://anonynote-staging.<subdomain>.workers.dev
+    // Synthetic data only, its own Hashids salt, no Google Tag Manager, and not indexed by search engines.
+    // Secrets are set separately (npx wrangler secret put NAME --env staging); they are never in this file.
+    "staging": {
+      "name": "anonynote-staging",
+      "workers_dev": true,
+      "vars": { "NOINDEX": "1" },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "anonynote-staging",
+          "database_id": "e4e4053a-c72b-4c67-8551-f2b1470c470d"
+        }
+      ]
+    }
+  }
+}
