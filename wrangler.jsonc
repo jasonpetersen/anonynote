@@ -3,6 +3,9 @@
   "name": "anonynote",
   "main": "src/index.js",
   "compatibility_date": "2026-11-27",
+  // Production is reachable only through anonynote.org (attached at cutover), never at a workers.dev address.
+  "workers_dev": false,
+  "preview_urls": false,
   // Static files are served straight from public/ (not counted as Worker requests); unmatched paths run the Worker.
   "assets": {
     "directory": "./public",
@@ -12,12 +15,12 @@
   },
   // Import the inlined homepage logo as text.
   "rules": [{ "type": "Text", "globs": ["**/*.svg"], "fallthrough": true }],
-  // Production. The database is created at cutover; until then this placeholder only serves local development.
+  // Production database (created 2026-11-27, region ENAM). Local development uses a local copy under .wrangler/.
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "anonynote",
-      "database_id": "00000000-0000-0000-0000-000000000000"
+      "database_id": "8437c01a-b8ab-4949-87d3-d2db8d2dd769"
     }
   ],
   "env": {
@@ -26,6 +29,7 @@
     // Secrets are set separately (npx wrangler secret put NAME --env staging); they are never in this file.
     "staging": {
       "name": "anonynote-staging",
+      "workers_dev": true,
       "vars": { "NOINDEX": "1" },
       "d1_databases": [
         {
