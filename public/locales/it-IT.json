@@ -86,9 +86,6 @@
 			"disabled_user": "Modalità offline disattivata.",
 			"enabled_sys": "Errore di connessione. Modalità offline attivata.",
 			"disabled_sys": "Connessione ristabilita. Modalità offline disattivata."
-		},
-		"sync": {
-			"restored": "Ripristinate {n} note che avevi modificato dopo che erano state eliminate su un altro dispositivo."
 		}
 	},
 	"modal": {
@@ -110,8 +107,10 @@
 		},
 		"sync": {
 			"renamed": {
-				"prompt": "Alcuni taccuini sono stati rinominati",
-				"prompt_detail": "Questi nomi erano già in uso quando le tue modifiche sono state sincronizzate, quindi è stato aggiunto un numero per tenere separate le tue note."
+				"prompt_one": "Un taccuino è stato rinominato",
+				"detail_one": "Questo nome di taccuino era già in uso, quindi è stato cambiato.",
+				"prompt_other": "Alcuni taccuini sono stati rinominati",
+				"detail_other": "Questi nomi di taccuini erano già in uso, quindi sono stati cambiati."
 			}
 		},
 		"error": {

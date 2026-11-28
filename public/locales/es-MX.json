@@ -86,9 +86,6 @@
 			"disabled_user": "Modo sin conexión desactivado.",
 			"enabled_sys": "Error de conexión. Modo sin conexión activado.",
 			"disabled_sys": "Conexión restablecida. Modo sin conexión desactivado."
-		},
-		"sync": {
-			"restored": "Se restauraron {n} nota(s) que editaste y que se habían eliminado en otro dispositivo."
 		}
 	},
 	"modal": {
@@ -110,8 +107,10 @@
 		},
 		"sync": {
 			"renamed": {
-				"prompt": "Algunos blocs de notas cambiaron de nombre",
-				"prompt_detail": "Estos nombres ya estaban en uso cuando se sincronizaron tus cambios, así que se agregó un número para mantener tus notas separadas."
+				"prompt_one": "Se cambió el nombre de un bloc de notas",
+				"detail_one": "Este nombre de bloc de notas ya estaba en uso, así que se cambió.",
+				"prompt_other": "Se cambió el nombre de algunos blocs de notas",
+				"detail_other": "Estos nombres de blocs de notas ya estaban en uso, así que se cambiaron."
 			}
 		},
 		"error": {

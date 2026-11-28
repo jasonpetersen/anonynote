@@ -86,9 +86,6 @@
 			"disabled_user": "Offline mode disabled.",
 			"enabled_sys": "Connection error. Offline mode enabled.",
 			"disabled_sys": "Connection re-established. Offline mode disabled."
-		},
-		"sync": {
-			"restored": "Restored {n} note(s) you had edited after they were deleted on another device."
 		}
 	},
 	"modal": {
@@ -110,8 +107,10 @@
 		},
 		"sync": {
 			"renamed": {
-				"prompt": "Some notepads were renamed",
-				"prompt_detail": "These names were already taken when your changes synced, so a number was added to keep your notes separate."
+				"prompt_one": "A notepad was renamed",
+				"detail_one": "This notepad name was already taken, so it's been changed.",
+				"prompt_other": "Some notepads were renamed",
+				"detail_other": "These notepad names were already taken, so they've been changed."
 			}
 		},
 		"error": {

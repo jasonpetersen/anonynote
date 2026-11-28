@@ -86,9 +86,6 @@
 			"disabled_user": "Modo offline desativado.",
 			"enabled_sys": "Erro de conexão. Modo offline ativado.",
 			"disabled_sys": "Conexão restaurada. Modo offline desativado."
-		},
-		"sync": {
-			"restored": "{n} nota(s) que você editou tinham sido excluídas em outro dispositivo e foram restauradas."
 		}
 	},
 	"modal": {
@@ -110,8 +107,10 @@
 		},
 		"sync": {
 			"renamed": {
-				"prompt": "Alguns blocos de notas foram renomeados",
-				"prompt_detail": "Estes nomes já estavam em uso quando suas alterações foram sincronizadas, então um número foi adicionado para manter suas notas separadas."
+				"prompt_one": "Um bloco de notas foi renomeado",
+				"detail_one": "Este nome de bloco de notas já estava em uso, então foi alterado.",
+				"prompt_other": "Alguns blocos de notas foram renomeados",
+				"detail_other": "Estes nomes de blocos de notas já estavam em uso, então foram alterados."
 			}
 		},
 		"error": {

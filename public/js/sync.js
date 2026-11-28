@@ -144,7 +144,7 @@ async function outboxFlush() {
 	if (offlineState == 2 || !navigator.onLine) return;
 	outboxBusy = true;
 	clearTimeout(outboxRetryTimer);
-	let notices = { renamed: [], restored: 0 };
+	let notices = { renamed: [] };
 	let sentAny = false, failed = false;
 	try {
 		let run = async function() {
@@ -302,7 +302,6 @@ async function outboxApply(sent, results, drop, notices) {
 		}
 		if (op.type === 'note.create' || res.status === 'recreated') {
 			if (res.id) noteUpdates.push({ npid: m.npid, idLocal: m.idLocal, idRemote: res.id, org: res.org, keepOrg: m.fields.indexOf('org') !== -1 });
-			if (res.status === 'recreated') notices.restored++;
 		}
 		markerDone.push(m);// removed below, unless the item changed again while the request was in flight
 	});
@@ -376,18 +375,19 @@ async function outboxApply(sent, results, drop, notices) {
 	}
 }
 
-// Tell the user only about the rare cases: renamed notepads (a modal listing them) and restored notes (a popup).
+// The one thing worth telling the user: notepads renamed because their names were taken (a modal listing them).
+// Everything else (retries, restored notes, dropped changes) happens silently.
 function outboxNotify(notices) {
-	if (notices.restored > 0) popupMsg(locale.popup.sync.restored.replace('{n}', notices.restored), "blue");
 	if (!notices.renamed.length) return;
+	let form = notices.renamed.length === 1 ? 'one' : 'other';
 	let rows = notices.renamed.map(function(r) {
 		return `<li><span class="bold">${escapeHtml(r.from)}</span> &rarr; <span class="bold">${escapeHtml(r.to)}</span></li>`;
 	});
 	let modalContent = [
 		`<i id="modal-close" class="fa fa-times" title="${locale.general.close}" onclick="modalToggle('off');"></i>`,
 		'<div class="row modal-window-wrapper-top">',
-		`	<p class="bold">${locale.modal.sync.renamed.prompt}</p>`,
-		`	<p class="smaller">${locale.modal.sync.renamed.prompt_detail}</p>`,
+		`	<p class="bold">${locale.modal.sync.renamed['prompt_' + form]}</p>`,
+		`	<p class="smaller">${locale.modal.sync.renamed['detail_' + form]}</p>`,
 		`	<ul class="no-bullet">${rows.join("")}</ul>`,
 		'</div>',
 		'<div class="row modal-window-wrapper-bottom">',
