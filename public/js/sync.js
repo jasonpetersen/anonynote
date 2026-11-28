@@ -309,10 +309,7 @@ async function outboxApply(sent, results, drop, notices) {
 	Object.keys(padUpdates).forEach(function(n) {
 		if (!catalog[n]) return;
 		Object.assign(catalog[n], padUpdates[n]);
-		if (n == notepadIdLocal && appLoc === "notepad") {
-			if (padUpdates[n].npname) fillNotepadName();
-			updateState("notepad", "replace");// a new notepad's address changes from /local/{id} to /np/{hash}
-		}
+		refreshOpenNotepad(n);
 	});
 	noteUpdates.forEach(function(u) {
 		let rec = notepads[u.npid] && notepads[u.npid][u.idLocal];
@@ -372,6 +369,29 @@ async function outboxApply(sent, results, drop, notices) {
 		await tx.done;
 	} finally {
 		db.close();
+	}
+}
+
+// A sync result changed a notepad's name or gave it its server address: bring whatever is on screen up to date.
+// Runs before the renamed-notepads modal opens, so the user sees the new name underneath it.
+function refreshOpenNotepad(n) {
+	if (appLoc === "home") {
+		buildRecentNotepads();// the installed app's recent list shows names
+		return;
+	}
+	if (n != notepadIdLocal) return;
+	// The name heading lives in the notepad view, which stays in the page (hidden) while a note is being edited.
+	// Leave it alone while the user is typing a new name: finishing or cancelling redraws it from the catalog.
+	if (document.getElementById('np-rename') && !document.getElementById('np-rename-input')) fillNotepadName();
+	let pad = catalog[n];
+	let url = (typeof pad["nphash"] !== 'undefined') ? `/np/${pad["nphash"]}` : `/local/${n}`;
+	let title = `${pad["npname"]} - ${locale.core.app_name}`;
+	if (appLoc === "notepad") {
+		updateState("notepad", "replace");
+	} else if (appLoc === "edit") {
+		// The edit screen shares the notepad's address; swap it in place without leaving the edit screen.
+		history.replaceState(history.state, title, url);
+		document.title = title;
 	}
 }
 
