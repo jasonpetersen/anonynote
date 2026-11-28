@@ -1,0 +1,21 @@
+# Secrets the Worker needs. Copy this file to .dev.vars for local development (.dev.vars is gitignored), and set each
+# value on Cloudflare for the deployed site:  npx wrangler secret put NAME   (add --env staging for staging).
+# See SETUP.md. Values are JSON strings.
+
+# Hashids: turns notepad IDs into the 6-character hashes in /np/{hash} links. The salt and alphabet must never change
+# once a site has links in use: a different salt gives every notepad a different hash, breaking every existing link.
+# For a brand-new site, use a long random salt. The alphabet needs at least 16 unique characters.
+HASH_NP_SALT="replace-with-a-long-random-string"
+HASH_NP_ALPHABET="abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+# Google Tag Manager container ID (for example "GTM-XXXXXXX"). Leave empty to omit the GTM snippets entirely.
+GTM_ID=""
+
+# Contact form: sends through the Gmail API with an OAuth client and refresh token (scope https://mail.google.com/).
+# See "Contact form (Gmail API)" in SETUP.md for how to create these.
+OAUTH_CLIENT_ID="your-oauth-client-id"
+OAUTH_CLIENT_SECRET="your-oauth-client-secret"
+OAUTH_REFRESH_TOKEN="your-oauth-refresh-token"
+# The Google account the OAuth client belongs to (messages are sent from it), and where messages are delivered.
+MAIL_FROM="sender@example.com"
+MAIL_TO="owner@example.com"
