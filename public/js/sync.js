@@ -184,6 +184,8 @@ async function outboxFlush() {
 		outboxScheduleRetry();
 	} finally {
 		outboxBusy = false;
+		// A batch went through, so the server is reachable: leave system-initiated Offline Mode right away.
+		if (sentAny && typeof markOnline === 'function') markOnline();
 		if (sentAny || failed) statusIndicator(failed ? "error" : "success");
 		outboxNotify(notices);
 		if (outboxAgain) { outboxAgain = false; outboxKick(); }

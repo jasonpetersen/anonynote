@@ -227,7 +227,7 @@ function apiFetch(opts) {
 						internetConn = false;
 						document.body.setAttribute('data-internet', 0);
 						setOfflineState("system", 1);
-						recheckInternet(15, 8);
+						reconnectStart();
 					}
 				} else {
 					errorModal(xhr.status);
@@ -237,33 +237,71 @@ function apiFetch(opts) {
 		});
 }
 
-// re-check for an internet connection at an interval
-function recheckInternet(maxTimes, intervalSeconds) {
-	if ((internetConn) || (!networkConn)) return;// conditions for early bailing
-	clearTimeout(window.internetCheckFirst);
-	clearInterval(window.internetCheck);
-	let internetCheckCount = 0;
-	function checkIsConnected() {
-		apiFetch({
-			type: "GET",
-			dataType: "text",
-			timeout: timeoutInternet,
-			url: "/api/is-connected",
-			success: function() {
-				internetConn = true;
-				document.body.setAttribute('data-internet', 1);
-				setOfflineState("system", 0);
-				clearInterval(internetCheck);
-			},
-			error: function(xhr, status, errorThrown) {
-				internetCheckCount++;
-				if (internetCheckCount >= maxTimes) clearInterval(window.internetCheck);
-			}
-		});
-	}
-	window.internetCheckFirst = setTimeout(checkIsConnected, timeoutInternet);
-	window.internetCheck = setInterval(checkIsConnected, 1000 * intervalSeconds);
+// Reconnecting after a lost connection. While the app has no internet connection it checks /api/is-connected with a
+// growing gap (5, 10, 20, 40, then every 60 seconds) and never gives up. It pauses while the app is hidden (phones freeze
+// background timers anyway) and checks at once when the app comes back to the foreground, regains focus, or the browser
+// reports a network. It also runs when the user has Offline Mode on: the Offline Mode button stays disabled until the
+// app knows the internet is back, and the user's choice is respected (setOfflineState won't override it).
+const RECONNECT_DELAYS = [5, 10, 20, 40, 60];
+let reconnectTimer = null, reconnectIdx = 0, reconnectBusy = false, reconnectLast = 0;
+function reconnectWanted() {
+	return !internetConn && offlineState != 3;
 }
+function reconnectStop() {
+	clearTimeout(reconnectTimer);
+	reconnectTimer = null;
+}
+function reconnectSchedule() {
+	reconnectStop();
+	if (!reconnectWanted() || document.visibilityState === 'hidden') return;
+	let wait = RECONNECT_DELAYS[Math.min(reconnectIdx, RECONNECT_DELAYS.length - 1)];
+	reconnectIdx++;
+	reconnectTimer = setTimeout(reconnectCheck, wait * 1000);
+}
+function reconnectCheck() {
+	reconnectStop();
+	if (!reconnectWanted() || reconnectBusy) return;
+	if (!navigator.onLine) return;// no network at all: the browser's online event restarts the checks
+	reconnectBusy = true;
+	reconnectLast = Date.now();
+	apiFetch({
+		type: "GET",
+		dataType: "text",
+		timeout: timeoutInternet,
+		url: "/api/is-connected",
+		success: function() {
+			reconnectBusy = false;
+			markOnline();
+		},
+		error: function() {
+			reconnectBusy = false;
+			reconnectSchedule();
+		}
+	});
+}
+// Start checking (or start over): called whenever the app finds itself without a connection.
+function reconnectStart() {
+	reconnectIdx = 0;
+	reconnectSchedule();
+}
+// Check right away and reset the gap, at most every few seconds (focus events can come in quick succession).
+function reconnectNow() {
+	if (!reconnectWanted() || Date.now() - reconnectLast < 3000) return;
+	reconnectIdx = 0;
+	reconnectCheck();
+}
+// The server answered (is-connected, or a sync went through): the connection is back.
+function markOnline() {
+	reconnectStop();
+	if (internetConn) return;
+	internetConn = true;
+	document.body.setAttribute('data-internet', 1);
+	setOfflineState("system", 0);// turns off system-initiated Offline Mode; leaves the user's own choice alone
+}
+document.addEventListener('visibilitychange', function() {
+	if (document.visibilityState === 'visible') reconnectNow(); else reconnectStop();
+});
+window.addEventListener('focus', reconnectNow);
 
 // load the locale JSON file
 function loadLocale() {
@@ -290,6 +328,7 @@ function updateOnlineStatus(event) {
 		internetConn = false;
 		document.body.setAttribute('data-internet', 0);
 		setOfflineState("system", 1);
+		reconnectStop();// nothing to check until the browser reports a network again
 		if (!idbSupport) splashHandler("doa");// without either IndexedDB or a network connection, this app can't run
 	} else {// if the network connection has been re-established
 		apiFetch({
@@ -298,15 +337,14 @@ function updateOnlineStatus(event) {
 			timeout: timeoutInternet,
 			url: "/api/is-connected",
 			success: function() {
-				internetConn = true;
-				document.body.setAttribute('data-internet', 1);
-				setOfflineState("system", 0);
+				internetConn = false;// let markOnline() do the switch
+				markOnline();
 			},
 			error: function(xhr, status, errorThrown) {
 				internetConn = false;
 				document.body.setAttribute('data-internet', 0);
 				setOfflineState("system", 1);
-				recheckInternet(15, 4);
+				reconnectStart();
 			}
 		});
 	}
@@ -2589,7 +2627,7 @@ document.addEventListener('DOMContentLoaded', function() { _appReadyPromise.then
 	} else {
 		console.log('Internet connection not detected. Turning on Offline Mode.');
 		setOfflineState("system", 1);
-		recheckInternet(15, 12);
+		reconnectStart();
 	}
 	document.body.setAttribute('data-internet', (internetConn) ? 1 : 0);
 	// apply the current theme to the body tag
