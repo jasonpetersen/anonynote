@@ -124,8 +124,23 @@ async function outboxCommit(npid, puts, dels, markers, withCatalog) {
 
 //** SENDING **//
 
+// Ask the browser to keep this site's storage, so unsent changes survive Safari's habit of clearing data for sites not
+// visited in a while. Asked only once there is something unsent (Firefox shows a prompt for it), and once per session.
+let storagePersistAsked = false;
+function outboxProtectStorage() {
+	if (storagePersistAsked || !outbox.size || !navigator.storage || !navigator.storage.persist) return;
+	storagePersistAsked = true;
+	navigator.storage.persisted().then(function(already) {
+		if (already) return true;
+		return navigator.storage.persist();
+	}).then(function(granted) {
+		console.log(`Persistent storage ${granted ? 'granted' : 'not granted'}.`);
+	}).catch(function() {});
+}
+
 // Ask for a send soon (edits often come in bursts).
 function outboxKick() {
+	outboxProtectStorage();
 	clearTimeout(outboxKickTimer);
 	outboxKickTimer = setTimeout(outboxFlush, 250);
 }
