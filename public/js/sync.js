@@ -178,6 +178,8 @@ async function outboxFlush() {
 		// A smaller batch is cheaper and isolates a change the server can't take. If even a single change keeps failing
 		// with a server error, move it to the back of the queue so everything else still gets through.
 		if (outboxBatchSize === 1 && err && err.serverError && err.marker) await outboxRequeue(err.marker);
+		// Report failures the server caused (an HTTP error), not network ones: being offline is normal.
+		if (err && err.serverError && typeof reportClientError === 'function') reportClientError('sync', `${err.message} (batch of ${outboxBatchSize})`, '/js/sync.js', 0, 0);
 		outboxBatchSize = Math.max(1, Math.floor(outboxBatchSize / 2));
 		outboxScheduleRetry();
 	} finally {

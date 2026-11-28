@@ -3,6 +3,7 @@
 // the Gmail API over HTTPS, using the same OAuth client and refresh token (scope https://mail.google.com/).
 // Secrets: OAUTH_CLIENT_ID, OAUTH_CLIENT_SECRET, OAUTH_REFRESH_TOKEN, MAIL_FROM, MAIL_TO.
 import { field, json } from "../lib/common.js";
+import { logError } from "../lib/log.js";
 
 // A practical stand-in for PHP's FILTER_VALIDATE_EMAIL: one @, a dotted domain, no spaces or control characters.
 const EMAIL = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
@@ -70,7 +71,7 @@ export async function sendContact({ env, body }) {
 		if (!r.ok) throw new Error(`Gmail API HTTP ${r.status}`);
 		return json({ result: "success" });
 	} catch (err) {
-		console.error("send-contact:", err && err.message ? err.message : err);
+		logError("contact_error", err);// the error only: never the visitor's name, address or message
 		return json({ result: "error" });
 	}
 }

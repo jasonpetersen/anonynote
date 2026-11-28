@@ -8,6 +8,8 @@ import { changeColor, changeColorAll, checkAllBox, checkBox, deleteNote, quickAd
 import { syncAll } from "./api/sync-legacy.js";
 import { sync } from "./api/sync.js";
 import { sendContact } from "./api/contact.js";
+import { clientLog } from "./api/clientlog.js";
+import { logError, logEvent } from "./lib/log.js";
 
 // GET endpoints read the query string; the rest read a JSON body (the PHP didn't check the method, and neither do we).
 const API = {
@@ -28,6 +30,7 @@ const API = {
 	"sync-all": { handler: syncAll, body: true }, // legacy: front ends from before Sync v2
 	"sync": { handler: sync, body: true }, // Sync v2
 	"send-contact": { handler: sendContact, body: true },
+	"client-log": { handler: clientLog, body: true }, // browser error reports (see src/api/clientlog.js)
 };
 
 // The .htaccess security headers, for every response this Worker produces (public/_headers covers static files).
@@ -81,20 +84,34 @@ async function route(request, env) {
 	return notFoundPage(request, env);
 }
 
+// Endpoints only front ends from before 7.0.0 (cached 6.x) still call. Logged, so their use can be seen before retiring them.
+const LEGACY = new Set(["save-note", "quick-add", "delete-note", "delete-all-notes", "reorder-entry", "change-color",
+	"change-color-all", "check-box", "check-all-box", "change-notepad-desc", "sync-all"]);
+
 async function handleApi(request, env, name) {
-	// is-connected answers everyone (the PHP had no X-Requested-With check): an empty, uncached 200.
+	// is-connected answers everyone (the PHP had no X-Requested-With check), uncached. "Connected" means this Worker and its
+	// database both answer: during a D1 outage the app then treats itself as offline, keeps working from the device and
+	// queues edits until the database is back. SELECT 1 reads no table rows, so it costs nothing against D1's limits.
 	if (name === "is-connected") {
-		return new Response(null, { headers: { "Cache-Control": "no-store", "Content-Type": "text/html; charset=UTF-8" } });
+		let dbOk = true;
+		try {
+			await env.DB.prepare("SELECT 1").first();
+		} catch (err) {
+			dbOk = false;
+			logError("db_unreachable", err);
+		}
+		return new Response(null, { status: dbOk ? 200 : 503, headers: { "Cache-Control": "no-store", "Content-Type": "text/html; charset=UTF-8" } });
 	}
 	const endpoint = API[name];
 	// Unknown endpoints and requests without the XHR header get the 404 page, as with PHP.
 	if (!endpoint || request.headers.get("X-Requested-With") !== "XMLHttpRequest") return notFoundPage(request, env);
+	if (LEGACY.has(name)) logEvent("legacy_endpoint", { endpoint: name });
 	try {
-		const ctx = { env, query: new URL(request.url).searchParams, body: endpoint.body ? await readJsonBody(request) : null };
+		const ctx = { env, request, query: new URL(request.url).searchParams, body: endpoint.body ? await readJsonBody(request) : null };
 		return await endpoint.handler(ctx);
 	} catch (err) {
 		// The PHP returned an empty 500 on a database error; the front end shows its "database error" message.
-		console.error(`api/${name}:`, err && err.stack ? err.stack : err);
+		logError("api_error", err, { endpoint: name });
 		return new Response(null, { status: 500 });
 	}
 }

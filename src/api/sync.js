@@ -19,6 +19,7 @@
 import { NOTE_MAX_CHAR, NPDESC_MAX_CHAR, NPNAME_MAX_CHAR, field, json, npDecode, npEncode, npidFrom } from "../lib/common.js";
 import { filterBool, filterInt, now, phpDate, stripNewlines, capText, truncateGraphemes } from "../lib/php.js";
 import { nameCandidates } from "../lib/names.js";
+import { logEvent } from "../lib/log.js";
 
 export const MAX_OPS = 500;
 const NAME_TRIES = 200; // candidates considered per conflicting name (name, name1 ... name199)
@@ -239,6 +240,12 @@ export async function sync({ env, body }) {
 	if (writes.length) {
 		const out = await env.DB.batch(writes);
 		for (const [i, fn] of afterBatch) if (out[i] && out[i].results && out[i].results[0]) fn(out[i].results[0]);
+	}
+	// Log anything other than a clean sync: counts per outcome and the reasons for rejections (never names or text).
+	const counts = {};
+	for (const r of results) counts[r.status] = (counts[r.status] || 0) + 1;
+	if (Object.keys(counts).some((s) => s !== "ok")) {
+		logEvent("sync", { ops: ops.length, ...counts, reasons: [...new Set(results.filter((r) => r.reason).map((r) => r.reason))] });
 	}
 	return json({ time: t, results });
 }

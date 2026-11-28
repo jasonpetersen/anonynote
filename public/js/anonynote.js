@@ -124,6 +124,48 @@ function getUnixTimestampMS() {
 	return msUnix;
 }
 
+//** ERROR REPORTING **//
+
+// Report the app's own uncaught errors (and sync failures the server caused) to /api/client-log, so problems on visitors'
+// devices show up in the Worker's logs. Anonymous: the error message, where in the app's code it happened, the app version,
+// the screen and the browser. Never note text, notepad names or the page address (it contains the notepad's hash). Errors
+// from other origins (extensions, third-party scripts) are ignored. At most 10 reports per page load, no repeats.
+let _reportedErrors = new Set();
+function reportClientError(kind, message, source, line, column) {
+	if (_reportedErrors.size >= 10) return;
+	let key = `${kind}|${message}|${line}`;
+	if (_reportedErrors.has(key)) return;
+	_reportedErrors.add(key);
+	try {
+		fetch('/api/client-log', {
+			method: 'POST',
+			keepalive: true,
+			headers: { 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				kind: kind,
+				message: String(message || '').slice(0, 300),
+				source: String(source || '').replace(/[?#].*$/, '').replace(location.origin, '').slice(0, 200),
+				line: Number(line) || 0,
+				column: Number(column) || 0,
+				version: (typeof appVer !== 'undefined') ? appVer : '',
+				screen: appLoc,
+				standalone: isInWebApp,
+				ua: navigator.userAgent.slice(0, 200)
+			})
+		}).catch(function() {});
+	} catch (e) {}
+}
+window.addEventListener('error', function(e) {
+	if (!e.filename || e.filename.indexOf(location.origin) !== 0) return;// not our code
+	reportClientError('error', e.message, e.filename, e.lineno, e.colno);
+});
+window.addEventListener('unhandledrejection', function(e) {
+	let r = e.reason;
+	let where = (r && r.stack) ? ((/https?:\/\/[^\s)]+/.exec(r.stack) || [''])[0]) : '';
+	if (where && where.indexOf(location.origin) !== 0) return;// not our code
+	reportClientError('unhandledrejection', (r && r.message) ? r.message : String(r), where, 0, 0);
+});
+
 //** NETWORK **//
 
 function apiFetch(opts) {

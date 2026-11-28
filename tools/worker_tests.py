@@ -318,6 +318,37 @@ def note_text_cap_is_cheap_and_never_splits_an_emoji():
     assert r2["results"][0]["status"] == "ok" and stored == 16383 * 2, f"stored {stored} characters"  # SQLite length() counts code points
 
 
+# ---------------------------------------------------------------------------------------------------- logging (7.0.8)
+@test
+def is_connected_checks_the_database():
+    status, _ = call("GET", "/api/is-connected", xhr=False)
+    assert status == 200, f"HTTP {status}"
+
+
+@test
+def client_log_accepts_reports_and_rejects_junk():
+    ok = {"kind": "error", "message": "TypeError: test report", "source": "/js/anonynote.js", "line": 12, "column": 3,
+          "version": "7.0.8", "screen": "notepad", "standalone": False, "ua": "worker_tests"}
+    assert call("POST", "/api/client-log", ok)[0] == 204
+    assert call("POST", "/api/client-log", {**ok, "kind": "nonsense"})[0] == 400
+    assert call("POST", "/api/client-log", ok, xhr=False)[0] == 404
+    status, _ = call("POST", "/api/client-log", {**ok, "message": "x" * 6000})
+    assert status == 413, f"oversized report got HTTP {status}"
+
+
+@test
+def structured_events_reach_the_log():
+    h, npid = new_pad("log")
+    post("/api/quick-add", {"nphash": h, "notetext": "legacy call"})  # a legacy endpoint
+    sync([{"type": "no.such.op"}])  # an invalid sync op
+    call("POST", "/api/client-log", {"kind": "error", "message": "log probe", "version": "7.0.8"})
+    time.sleep(1.5)
+    log = open("data/wrangler-dev-tests.log", encoding="utf-8").read()
+    for event in ("legacy_endpoint", "client_error", "event: 'sync'"):
+        assert event in log, f"{event} not found in the Worker's log output"
+    assert "zz_wt_log" not in log, "a notepad name leaked into the log"
+
+
 # ---------------------------------------------------------------------------------------------------- runner
 def cleanup():
     pads = f"SELECT id FROM notepads WHERE npname LIKE '{PREFIX}%'"
