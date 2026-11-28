@@ -1841,20 +1841,27 @@ function quickAdd() {
 }
 
 // delete a note
+// WebKit (Safari and every iOS browser) can fail to paint a scale animation on an element that clips its own content
+// (note rows have overflow: hidden): the row vanishes instead of shrinking (WebKit bug 290389). It showed up in the
+// installed iOS app on a long notepad. Giving the row its own compositing layer and a stacking context first, as the
+// working move-up/down animations' row clones effectively have, avoids that path.
+function layerForScale(el) {
+	el.style.willChange = 'transform';
+	el.style.zIndex = '1';
+}
+
 function deleteNote(domID) {
 	// variables, objects, arrays
 	let thisLocalId = Number(document.querySelector(domID).getAttribute('data-local-id'));
 	let ref = noteRef(notepads[notepadIdLocal][thisLocalId]);
 	delete notepads[notepadIdLocal][thisLocalId];
-	// visual updates: fade and shrink the note, then collapse its slot so the notes below glide up instead of jumping.
-	// Height, min-height, border and the -2px overlap margin all reach 0 together, so removal causes no final jump.
+	// visual updates
 	let _row = document.querySelector(domID);
-	let h = `${_row.getBoundingClientRect().height}px`;
+	layerForScale(_row);
 	anim(_row, [
-		{ opacity: 1, transform: 'scale(1)', height: h, minHeight: h, borderTopWidth: '2px', borderBottomWidth: '2px', marginTop: '-2px' },
-		{ offset: 0.45, opacity: 0, transform: 'scale(0.96)', height: h, minHeight: h, borderTopWidth: '2px', borderBottomWidth: '2px', marginTop: '-2px' },
-		{ opacity: 0, transform: 'scale(0.96)', height: '0px', minHeight: '0px', borderTopWidth: '0px', borderBottomWidth: '0px', marginTop: '0px' }
-	], { duration: speed, easing: ease.inOutQuad, onDone: function() {
+		{ transform: 'translateZ(0) scale(1)' },
+		{ transform: 'translateZ(0) scale(0)' }
+	], { duration: speed, easing: ease.outSine, onDone: function() {
 		_ppClear(_row.querySelector('.color-selector'));
 		_row.remove();
 		if (document.querySelectorAll('#notepad-body > div').length == 0) notepadRoot("destroy");
@@ -1895,9 +1902,10 @@ function deleteAllNotes() {
 	});
 	notepads[notepadIdLocal] = {};
 	// visual updates
+	document.querySelectorAll('#notepad-body > div').forEach(layerForScale);
 	anim('#notepad-body > div', [
-		{ transform: 'scale(1)' },
-		{ transform: 'scale(0)' }
+		{ transform: 'translateZ(0) scale(1)' },
+		{ transform: 'translateZ(0) scale(0)' }
 	], { duration: speed, easing: ease.outSine, onDone: function() {
 		notepadRoot("destroy");
 	} });
