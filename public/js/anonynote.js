@@ -2377,7 +2377,14 @@ function toolsToggle(domID) {
 		thisnote.insertAdjacentHTML('afterbegin', toolsContent);
 	}
 	if (thisnote.classList.toggle('tools-disp')) {
-		anim(thisnote.querySelectorAll('.note-tool-btns button'), [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], { duration: 200 });
+		// The buttons scale inside the note row, which clips its contents (overflow: hidden): WebKit can skip painting that
+		// (see layerForScale). Give them a compositing layer only while they animate; a long notepad would otherwise keep
+		// hundreds of layers alive.
+		let btns = thisnote.querySelectorAll('.note-tool-btns button');
+		btns.forEach(function(b) { b.style.willChange = 'transform'; });
+		anim(btns, [{ transform: 'translateZ(0) scale(0)' }, { transform: 'translateZ(0) scale(1)' }], { duration: 200, onDone: function() {
+			btns.forEach(function(b) { b.style.willChange = ''; });
+		} });
 	}
 	thisbtn.classList.toggle('fa-ellipsis-h');
 	thisbtn.classList.toggle('fa-ellipsis-v');
