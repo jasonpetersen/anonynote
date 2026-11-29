@@ -32,12 +32,15 @@
     }
   ],
   "env": {
-    // Staging: npx wrangler deploy --env staging  ->  https://anonynote-staging.<subdomain>.workers.dev
-    // Synthetic data only, its own Hashids salt, no Google Tag Manager, and not indexed by search engines.
+    // Staging: npx wrangler deploy --env staging. Its workers.dev address is OFF by default, so it isn't open to the
+    // public (it shares the account's free-plan limits with production and can send contact mail). For a release check,
+    // set workers_dev to true and deploy, test at https://anonynote-staging.<subdomain>.workers.dev, then set it back to
+    // false and deploy again. Synthetic data only, its own Hashids salt, no Google Tag Manager, and not indexed by search engines.
     // Secrets are set separately (npx wrangler secret put NAME --env staging); they are never in this file.
     "staging": {
       "name": "anonynote-staging",
-      "workers_dev": true,
+      "workers_dev": false,
+      "routes": [],// environments inherit the top-level routes; staging must never claim anonynote.org
       "observability": { "enabled": true, "head_sampling_rate": 1 },
       "vars": { "NOINDEX": "1" },
       "d1_databases": [

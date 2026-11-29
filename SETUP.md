@@ -95,7 +95,9 @@ records (MX, SPF, DKIM) are separate and unaffected.
 ## 6. Staging (optional)
 
 `wrangler.jsonc` defines a `staging` environment: a separate Worker (`anonynote-staging`) with its own database, served
-at a `workers.dev` address, not indexed by search engines. To set it up:
+at a `workers.dev` address, not indexed by search engines. The address is switched off by default (`workers_dev: false`),
+because a public staging site shares the account's free-plan limits with production. To check a release on staging, set
+`workers_dev` to `true` in `env.staging`, deploy, test, then set it back to `false` and deploy again. To set it up:
 
 ```sh
 npx wrangler d1 create anonynote-staging      # put its database_id in env.staging.d1_databases

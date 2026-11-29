@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Measure CPU time per request on the staging Worker against the free plan's 10 ms limit.
 
-Usage (from the Worker project root, after `npx wrangler deploy --env staging`):
-    python3 tools/staging_cpu.py [rounds]
+Usage (from the Worker project root, with staging's workers.dev address switched on; see wrangler.jsonc):
+    STAGING_URL=https://anonynote-staging.<subdomain>.workers.dev python3 tools/staging_cpu.py [rounds]
 
 Streams staging's logs (`wrangler tail`), runs a heavy but realistic workload the way the browser sends it (Sync v2
 batches of 50), then reports CPU time per kind of request. Uses a notepad named "CPU test" (created once) and deletes
@@ -10,7 +10,9 @@ the notes it adds. Synthetic data only.
 """
 import collections, json, os, re, subprocess, sys, time, urllib.request, uuid
 
-S = "https://anonynote-staging.anonynote.workers.dev"
+S = os.environ.get("STAGING_URL", "").rstrip("/")
+if not S:
+    sys.exit("Set STAGING_URL to the staging address (https://anonynote-staging.<subdomain>.workers.dev).")
 H = {"X-Requested-With": "XMLHttpRequest", "Content-Type": "application/json", "User-Agent": "anonynote-staging-test/1.0"}
 BATCH = 25  # must match SYNC_BATCH in public/js/sync.js
 LIMIT_MS = 10
