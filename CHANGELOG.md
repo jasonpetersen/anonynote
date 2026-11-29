@@ -1,59 +1,187 @@
 # Changelog
 
-The main milestones in Anonynote's history. This is a broad overview, not a list of every release: the commit
-history and the `vX.Y.Z` tags have the details.
+Anonynote's release history, newest first. Versions from 5.0.15 onward are in this repository's commit history, and 6.0.0 onward are tagged `vX.Y.Z`. Earlier versions come from archived copies of the site.
 
 ## 7.0 (November 2026): Cloudflare
 
 The site moved from PHP and MySQL on shared hosting to Cloudflare Workers and D1. See [SETUP.md](SETUP.md).
 
-- **New platform.** The pages, API, service worker and redirects are served by a Cloudflare Worker, the static files
-  by Cloudflare, and the data is stored in a D1 (SQLite) database. The PHP site was retired.
-- **Sync v2.** Rebuilt how changes get from the device to the server. Every change waits in an outbox on the device
-  until the server confirms it, so nothing is lost to a dropped connection, a closed tab or a crash. Changes from two
-  devices are merged field by field. If a notepad's name is already taken when it reaches the server, it is given a
-  numbered name and the app says so.
-- **Contact form** sends through the Gmail API.
-- **Fixes:** the delete and tool animations on iOS (a WebKit painting bug), the order of notes that share a position,
-  and a blank screen when a notepad no longer exists on the server.
-- **7.0.8:** server logs, anonymous reports of errors in visitors' browsers, and a connection check that also tests
-  the database, so a database outage puts the app in Offline Mode instead of failing.
-- **7.0.9:** after losing its connection, the app keeps checking until it is back (it used to give up after a few
-  minutes), and checks at once when it returns to the foreground.
+### 7.0.9 (2026-11-28)
+- After losing its connection, the app keeps checking until it is back (it used to give up after a few minutes), and checks at once when it returns to the foreground.
+- Added SETUP.md: how to build the site on Cloudflare from scratch.
 
-## 6.2 (November 2026)
+### 7.0.8 (2026-11-28)
+- Server logs, and anonymous reports of errors in visitors' browsers.
+- The connection check also tests the database, so a database outage puts the app in Offline Mode instead of failing.
+- Renamed the sync endpoint files to say what they do.
 
+### 7.0.7 (2026-11-27)
+- Restored the IcoMoon credit on the Credits page.
+
+### 7.0.6 (2026-11-27)
+- Removed the PHP site now that Cloudflare serves anonynote.org.
+- Updated the Credits page for the Cloudflare stack.
+
+### 7.0.5 (2026-11-27)
+- Notes that share a position are always listed in the same order. Notes are indexed by notepad and position.
+
+### 7.0.4 (2026-11-27)
+- Fixed the tool button animations on iOS (the same WebKit painting bug as 7.0.3).
+
+### 7.0.3 (2026-11-27)
+- Fixed the delete animation on iOS: notes shrink to nothing again, with a workaround for a WebKit painting bug.
+
+### 7.0.2 (2026-11-27)
+- The app returns to the home screen, instead of a blank one, when a notepad no longer exists on the server.
+
+### 7.0.0 (2026-11-27)
+- **New platform.** The pages, API, service worker and redirects are served by a Cloudflare Worker, the static files by Cloudflare, and the data is stored in a D1 (SQLite) database, imported from MySQL. All 16 data endpoints were ported, and the ones that check and then write now do both in one atomic step.
+- **Sync v2.** Rebuilt how changes get from the device to the server. Every change waits in an outbox on the device until the server confirms it with a receipt, so nothing is lost to a dropped connection, a closed tab or a crash. Changes from two devices are merged field by field. The app asks the browser to keep its storage while changes are unsent.
+- If a notepad's name is already taken when it reaches the server, it is given a numbered name. One dialog lists any renamed notepads, and an open notepad updates to its new name and address.
+- The contact form sends through the Gmail API.
+- A staging environment, and every request fits within the free plan's 10 ms CPU limit.
+
+## 6.2.0 (2026-11-27)
 - Removed the notepad lock and unlock feature.
 
 ## 6.1 (November 2026)
 
-- All animation now uses the browser's built-in Web Animations API, replacing the Anime.js library and CSS
-  transitions. This fixed animations that misbehaved on iOS Safari.
+### 6.1.1 (2026-11-27)
 - The app offers to reload when a new version takes over.
 
-## 6.0.20 to 6.0.23 (November 2026): security and maintenance
+### 6.1.0 (2026-11-26)
+- All animation now uses the browser's built-in Web Animations API, replacing the Anime.js library and CSS transitions. This fixed animations that misbehaved on iOS Safari.
 
-- Fixed an SQL injection flaw in note reordering, escaped notepad names before display, and added security headers.
-- Stopped accepting plaintext lock passwords.
+## 6.0 (2026): the rewrite
+
+### 6.0.23 (2026-11-26)
+- The modal window animates with the Web Animations API.
+- Private network (LAN) addresses are exempt from the HTTPS redirect, for testing on phones.
+
+### 6.0.22 (2026-11-26)
+- A missing or malformed notepad hash returns a clear error instead of a server error.
+
+### 6.0.21 (2026-11-26)
 - Moved real configuration values into a gitignored file.
-- Updated the third-party libraries (Hashids, SortableJS, idb, linkifyjs, Workbox).
+- Language and notepad parameters in requests are read safely.
+- Small PHP clean-ups.
 
-## 6.0 (March 2026): the rewrite
+### 6.0.20 (2026-11-26): security and maintenance
+- Fixed an SQL injection flaw in note reordering and turned off stacked queries.
+- Notepad names are escaped before they are displayed.
+- Added security headers.
+- Stopped accepting plaintext lock passwords.
+- The contact form sends mail over port 587 with STARTTLS.
+- Updated the third-party libraries: Hashids 1.0.5 to 5.0.2, SortableJS 1.15.7, Anime.js 4.5.0, idb 8.0.4, linkifyjs 4.4.0, Workbox 7.4.1.
 
-- Extensive overhaul of the whole site. jQuery was removed and the code rewritten in plain JavaScript. Many
-  third-party libraries were removed or updated.
-- Proper support for multiple languages and themes. New translations followed in 6.0.17.
-- A new About page.
+### 6.0.19 (2026-04-11)
+- The version number is kept in one place.
+- API responses declare UTF-8.
 
-## 5.x (2019 to 2025): Progressive Web App
+### 6.0.17 (2026-04-05)
+- Six new languages: Chinese (Simplified), Greek, Hindi, Japanese, Portuguese (Brazil) and Spanish (Mexico).
+- Expanded About page with illustrated guides: adding a note, the tool buttons, settings, the JSON API, and adding Anonynote to the home screen on Android and iOS.
 
-- **5.0 (2019):** Anonynote became a Progressive Web App: installable on phones, tablets and computers, and usable
-  offline.
-- **5.2 (August 2021):** a list of recently opened notepads (in the installed app) and dark mode.
-- **2021:** switched to Google Tag Manager; improved how the app re-checks a poor connection.
-- **2023:** copying a note to the clipboard on phones and touch devices, using the modern Clipboard API.
+### 6.0.16 (2026-04-04)
+- The color picker stays on screen near the right edge.
+- Fixed long-press timing on touch devices.
 
-## Before 2019
+### 6.0.14 (2026-03-19)
+- Fixed the modal's scroll position and the footer's placement.
+- Redirects keep query strings, and localhost is exempt from the HTTPS redirect.
 
-Anonynote began in 2014 on the first version of [peterscene.com](https://peterscene.com) and later moved to its own
-website, with design and feature updates along the way. That history predates this repository.
+### 6.0.0 (2026-03-18)
+- Extensive overhaul of the whole site. jQuery and jQuery UI were removed and the code rewritten in plain JavaScript.
+- Many third-party libraries were removed or replaced: the Spectrum color picker gave way to a built-in nine-color palette, SortableJS handles drag-to-reorder, linkify was updated to version 4, the Quform contact form was replaced by the site's own, and the browser's `Intl.Segmenter` counts characters, so emoji count correctly.
+- Themes: Light, Dark and Desert Sunset.
+- Proper support for multiple languages, chosen in Settings. Italian was the first translation.
+- A new Settings panel (appearance, language, app version, local data) replaces the toolbar and the Advanced panel.
+- The JSON link became the "JSON API".
+- A prompt to add Anonynote to the home screen.
+- A new About page, and new icons and favicons.
+- The service worker is now built with Workbox.
+
+## 5.x (2019 to 2023): Progressive Web App
+
+### 5.2.8 (2023-04-20)
+- Copy a note to the clipboard on phones and touch devices, using the modern Clipboard API (replacing clipboard.js).
+
+### 5.2.7 (2023-04-17)
+- Bug fixes. "Purge IndexedDB" is now "Purge Local Database".
+
+### 5.2.6 (2023-04-15)
+- A notepad's name and description are refreshed from the server when it opens, so the recent notepads list stays current.
+
+### 5.2.5 (2021-11-23)
+- Fixed the sticky buttons.
+- The sync dialog explains that the local database is cleared after syncing.
+
+### 5.2.4 (2021-09-05)
+- Updated the color picker and fixed its bugs. Added explanatory text to "Change all colors".
+
+### 5.2.1 to 5.2.3 (August to September 2021)
+- Wording fixes and a refined internet re-check.
+
+### 5.2.0 (2021-08-10)
+- A list of recently opened notepads on the home screen.
+- Dark mode, following the device's setting, with a manual override.
+- The Offline Mode switch moved to the header, and a Status panel was added.
+- Switched to Google Tag Manager. Design refresh.
+
+### 5.1.1 and 5.1.2 (2021-03-28)
+- After losing its connection, the app re-checks automatically (three tries, 45 seconds apart). Connection checks and other requests have separate timeouts.
+- Quick add fixes and style updates.
+
+### 5.0.16 (2021-03-26)
+- Connection checks ask the server, instead of trusting the browser's online status.
+- Small fixes from 2020: margins and borders, protocol detection, JSON headers.
+
+### 5.0.15 (2019-09-06)
+- **Anonynote became a Progressive Web App:** installable on phones, tablets and computers, and usable offline through a service worker.
+- Notepads are kept on the device in IndexedDB. Changes made offline are synced when the connection returns, with a dialog that reports any problems one notepad at a time (name taken, notepad locked or deleted).
+- Offline Mode turns on by itself when the connection drops and off when it returns. It can still be switched by hand.
+- A toolbar showing internet and local database status, and an Advanced panel with app versions and a button to clear local data.
+- A JSON button for using a notepad in webhooks, Go to top, and a toggle for the tool buttons.
+- Translations moved to JSON locale files. The German and Chinese versions and social sharing were removed.
+- jQuery 1.12 was updated to 3.4.1, and most of the front end was rewritten.
+- December 2019 (no version change): updated redirect rules and Google Analytics code.
+
+## 4.0 (2018-12-26)
+- Checkboxes on notes: check one, check all, and sort by checked or unchecked.
+- Offline Mode: keep working when the connection drops.
+- New notes appear immediately, with animation by Anime.js.
+- Large front-end rewrite, and every server endpoint revised.
+
+## 3.x (2017 to 2018)
+
+### 3.2 (2018-10-09)
+- Moved from anonynote.net to **anonynote.org**, and all traffic is redirected to HTTPS.
+- A read-only JSON view of each notepad at `/<notepad>/json`.
+- Smoother scrolling, and better detection of touch devices.
+
+### 3.1 (2018-02-01)
+- Lock a notepad with a password: a locked notepad can be read but not edited, and unlocks itself after 30 days.
+- Chinese translation, alongside English and German.
+- Copy a note to the clipboard.
+- A message and bookmarking tip in an empty notepad, and clearer connection errors.
+
+### 3.0 (2017-04-22)
+- Quick add for short notes, notepad descriptions, change all colors, delete all notes, and sort (A to Z, Z to A, by color).
+- Share a notepad on social networks, and a refresh button.
+- Dialog windows replaced the status messages.
+- A contact form, in English and German.
+- Notepad addresses switched to Hashids, and the server endpoints moved to `/ajax/`.
+
+## 2.x (2016 to 2017)
+
+### 2.1 (2017-03-21)
+- Each notepad has its own short address (`anonynote.net/<id>`), so it can be bookmarked or linked to.
+- Visual refresh and new icons. German 404 page.
+
+### 2.0 (2016-08-05)
+- Anonynote on its own domain, anonynote.net. No accounts or passwords: a notepad's name, up to 16 characters, is its key.
+- Add, edit and delete notes. Color each note, reorder notes by dragging or with move up and down, and rename a notepad. Web addresses in notes become links.
+- English and German, with About, Credits and Contact pages.
+
+## Before 2.0
+Anonynote began in 2014 on the first version of [peterscene.com](https://peterscene.com) and later moved to its own website.
