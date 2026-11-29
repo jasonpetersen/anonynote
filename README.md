@@ -6,6 +6,7 @@ This is a mobile-first Progressive Web App that puts a single input field betwee
 1. [A Progressive Web app](#a-progressive-web-app)
 1. [Use cases](#use-cases)
 1. [History](#history)
+1. [Running your own copy](#running-your-own-copy)
 
 ## URL
 
@@ -35,4 +36,8 @@ What could you use Anonynote for?
 
 Anonynote began life in 2014 on [Peterscene 1.0](https://peterscene.com), the first iteration of my personal website. I was constantly emailing myself data to access on other computers, and created this app out of that need. After continued use, I decided to spin it off onto its own website.
 
-It went through design and feature upgrades for a few years, but went through a significant overhaul in 2019 to make it a Progressive Web App. It went through a second significant overhaul in 2026.
+It went through design and feature upgrades for a few years, but went through a significant overhaul in 2019 to make it a Progressive Web App. It went through a second significant overhaul in 2026, and later that year moved to Cloudflare. See the [changelog](CHANGELOG.md) for the main milestones.
+
+## Running your own copy
+
+Anonynote runs on Cloudflare Workers, with its data in a Cloudflare D1 database. [SETUP.md](SETUP.md) covers everything needed to set it up from scratch: the database, the secrets, deploying, and the domain.
