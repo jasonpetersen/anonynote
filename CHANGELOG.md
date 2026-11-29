@@ -2,9 +2,8 @@
 
 Anonynote's release history, newest first. Versions from 5.0.15 onward are in this repository's commit history, and 6.0.0 onward are tagged `vX.Y.Z`. Earlier versions come from archived copies of the site.
 
-## 7.0 (November 2026): Cloudflare
-
-The site moved from PHP and MySQL on shared hosting to Cloudflare Workers and D1. See [SETUP.md](SETUP.md).
+## Version 7
+The server side was rewritten for a move from traditional hosting to Cloudflare: PHP was replaced with JavaScript running on Cloudflare Workers, and MySQL with SQLite (Cloudflare D1). Syncing between device and server was rebuilt so that no change is lost.
 
 ### 7.0.9 (2026-11-28)
 - After losing its connection, the app keeps checking until it is back (it used to give up after a few minutes), and checks at once when it returns to the foreground.
@@ -41,18 +40,17 @@ The site moved from PHP and MySQL on shared hosting to Cloudflare Workers and D1
 - The contact form sends through the Gmail API.
 - A staging environment, and every request fits within the free plan's 10 ms CPU limit.
 
-## 6.2.0 (2026-11-27)
-- Removed the notepad lock and unlock feature.
+## Version 6
+The entire app was extensively overhauled, dropping jQuery in favor of vanilla JavaScript. Several other libraries were dropped, replaced by custom code or features built into the browser. Anonynote gained support for multiple languages and themes. This is the first version of Anonynote to use AI assistance in writing code.
 
-## 6.1 (November 2026)
+### 6.2.0 (2026-11-27)
+- Removed the notepad lock and unlock feature.
 
 ### 6.1.1 (2026-11-27)
 - The app offers to reload when a new version takes over.
 
 ### 6.1.0 (2026-11-26)
 - All animation now uses the browser's built-in Web Animations API, replacing the Anime.js library and CSS transitions. This fixed animations that misbehaved on iOS Safari.
-
-## 6.0 (2026): the rewrite
 
 ### 6.0.23 (2026-11-26)
 - The modal window animates with the Web Animations API.
@@ -66,7 +64,7 @@ The site moved from PHP and MySQL on shared hosting to Cloudflare Workers and D1
 - Language and notepad parameters in requests are read safely.
 - Small PHP clean-ups.
 
-### 6.0.20 (2026-11-26): security and maintenance
+### 6.0.20 (2026-11-26)
 - Fixed an SQL injection flaw in note reordering and turned off stacked queries.
 - Notepad names are escaped before they are displayed.
 - Added security headers.
@@ -101,7 +99,8 @@ The site moved from PHP and MySQL on shared hosting to Cloudflare Workers and D1
 - A new About page, and new icons and favicons.
 - The service worker is now built with Workbox.
 
-## 5.x (2019 to 2023): Progressive Web App
+## Version 5
+Anonynote became a Progressive Web App, with IndexedDB running parallel to MySQL.
 
 ### 5.2.8 (2023-04-20)
 - Copy a note to the clipboard on phones and touch devices, using the modern Clipboard API (replacing clipboard.js).
@@ -119,8 +118,14 @@ The site moved from PHP and MySQL on shared hosting to Cloudflare Workers and D1
 ### 5.2.4 (2021-09-05)
 - Updated the color picker and fixed its bugs. Added explanatory text to "Change all colors".
 
-### 5.2.1 to 5.2.3 (August to September 2021)
-- Wording fixes and a refined internet re-check.
+### 5.2.3 (2021-09-03)
+- Further tuned the internet re-check.
+
+### 5.2.2 (2021-08-27)
+- Refined the internet re-check.
+
+### 5.2.1 (2021-08-19)
+- Wording fixes: the sync dialog now says you are back online, and the dark mode notice says the app (not the page) will reload. Style fixes.
 
 ### 5.2.0 (2021-08-10)
 - A list of recently opened notepads on the home screen.
@@ -128,9 +133,12 @@ The site moved from PHP and MySQL on shared hosting to Cloudflare Workers and D1
 - The Offline Mode switch moved to the header, and a Status panel was added.
 - Switched to Google Tag Manager. Design refresh.
 
-### 5.1.1 and 5.1.2 (2021-03-28)
+### 5.1.2 (2021-03-28)
+- Quick add fixes.
+
+### 5.1.1 (2021-03-28)
 - After losing its connection, the app re-checks automatically (three tries, 45 seconds apart). Connection checks and other requests have separate timeouts.
-- Quick add fixes and style updates.
+- Style updates.
 
 ### 5.0.16 (2021-03-26)
 - Connection checks ask the server, instead of trusting the browser's online status.
@@ -146,13 +154,17 @@ The site moved from PHP and MySQL on shared hosting to Cloudflare Workers and D1
 - jQuery 1.12 was updated to 3.4.1, and most of the front end was rewritten.
 - December 2019 (no version change): updated redirect rules and Google Analytics code.
 
-## 4.0 (2018-12-26)
+## Version 4
+Major features were added, including a first iteration of offline functionality and checking and unchecking notes.
+
+### 4.0 (2018-12-26)
 - Checkboxes on notes: check one, check all, and sort by checked or unchecked.
 - Offline Mode: keep working when the connection drops.
 - New notes appear immediately, with animation by Anime.js.
 - Large front-end rewrite, and every server endpoint revised.
 
-## 3.x (2017 to 2018)
+## Version 3
+Major features were added, including quick add, notepad lock, a JSON view of each notepad, and copy to clipboard.
 
 ### 3.2 (2018-10-09)
 - Moved from anonynote.net to **anonynote.org**, and all traffic is redirected to HTTPS.
@@ -172,7 +184,8 @@ The site moved from PHP and MySQL on shared hosting to Cloudflare Workers and D1
 - A contact form, in English and German.
 - Notepad addresses switched to Hashids, and the server endpoints moved to `/ajax/`.
 
-## 2.x (2016 to 2017)
+## Version 2
+Anonynote spun off from its original sandbox location within peterscene.com to its own domain.
 
 ### 2.1 (2017-03-21)
 - Each notepad has its own short address (`anonynote.net/<id>`), so it can be bookmarked or linked to.
@@ -182,6 +195,3 @@ The site moved from PHP and MySQL on shared hosting to Cloudflare Workers and D1
 - Anonynote on its own domain, anonynote.net. No accounts or passwords: a notepad's name, up to 16 characters, is its key.
 - Add, edit and delete notes. Color each note, reorder notes by dragging or with move up and down, and rename a notepad. Web addresses in notes become links.
 - English and German, with About, Credits and Contact pages.
-
-## Before 2.0
-Anonynote began in 2014 on the first version of [peterscene.com](https://peterscene.com) and later moved to its own website.
