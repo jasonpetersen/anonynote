@@ -5,6 +5,9 @@ Anonynote's release history, newest first. Versions from 5.0.15 onward are in th
 ## Version 7
 The server side was rewritten for a move from traditional hosting to Cloudflare: PHP was replaced with JavaScript running on Cloudflare Workers, and MySQL with SQLite (Cloudflare D1). Syncing between device and server was rebuilt so that no change is lost.
 
+### 7.1.1 (2026-12-03)
+- Fixed: on phones, a long note's More/Less link stayed visible (and tappable) while the note's ⋯ menu was open; it now hides with the note text.
+
 ### 7.1.0 (2026-12-03)
 - **High Contrast theme.** A fourth theme, built to WCAG AAA: text at 7:1 or more (most well above), visible edges on every control, solid colors, yellow underlined links, no fades or stripes behind text. Checked notes show their state with the checkbox alone.
 - **Long notes fold.** On every screen size, a note longer than 5 lines shows its first 5 with a "More" link to open it and "Less" to fold it again (it used to cut by character count, on phones only, with no way to fold back). A new Expand all / Collapse all button in the notepad's buttons and the floating ⋮ group opens or folds every long note while keeping the note at the top of the screen in place.
