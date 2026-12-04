@@ -1411,7 +1411,8 @@ body[data-web-app="1"] #recent-notepads-wrapper {
 		visibility: visible;
 		opacity: 1;
 	}
-	#notepad-table .col-4.tools-disp .note {
+	#notepad-table .col-4.tools-disp .note,
+	#notepad-table .col-4.tools-disp .note-more {
 		pointer-events: none;
 		cursor: default;
 		opacity: 0;
