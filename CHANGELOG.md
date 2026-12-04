@@ -5,6 +5,20 @@ Anonynote's release history, newest first. Versions from 5.0.15 onward are in th
 ## Version 7
 The server side was rewritten for a move from traditional hosting to Cloudflare: PHP was replaced with JavaScript running on Cloudflare Workers, and MySQL with SQLite (Cloudflare D1). Syncing between device and server was rebuilt so that no change is lost.
 
+### 7.1.0 (2026-12-03)
+- **High Contrast theme.** A fourth theme, built to WCAG AAA: text at 7:1 or more (most well above), visible edges on every control, solid colors, yellow underlined links, no fades or stripes behind text. Checked notes show their state with the checkbox alone.
+- **Long notes fold.** On every screen size, a note longer than 5 lines shows its first 5 with a "More" link to open it and "Less" to fold it again (it used to cut by character count, on phones only, with no way to fold back). A new Expand all / Collapse all button in the notepad's buttons and the floating ⋮ group opens or folds every long note while keeping the note at the top of the screen in place.
+- **Check notes from the edit page.** A Check box beside the color picker; the change applies on Save, like color. On phones the two stack, buttons on the left.
+- **Confirm before deleting a note** from the trash button on a notepad's rows. The phone layout's ⋯ menu still deletes at once (it is already a second tap), as does Delete on the edit page.
+- **Recent notepads:** each entry can be removed from the device with its own ✕ (sending any unsynced changes first, and saying what would be lost when it can't); a Settings switch (Home → Show recent notepads) turns the list off; opening and closing the list no longer fails on iPhone, where one tap was toggling it twice.
+- Settings: clearer wording for clearing this device's data ("Clear Local Data").
+- The notepad's buttons fit six: one row on wide screens, two rows of three on tablets, icons only on phones. The new button's color is placed in the widest gap between the others' hues, per theme.
+- New Expand and Collapse icons in the app's icon font. The `.woff` fallback font, which had drifted from the `.woff2`, is rebuilt from it.
+- The loading overlay (renamed from "user lock") now covers the settings gear and menu button while the app waits on the server. Page layers follow one named z-index scale.
+- Fixed: going Back to a notepad that had been removed from the device no longer breaks the app.
+- Long-pressing a note to copy it cleans up if the system cancels the touch, and no longer delays scrolling on iPhone.
+- The notepad description's left and right padding matches the notepad name.
+
 ### 7.0.9 (2026-11-28)
 - After losing its connection, the app keeps checking until it is back (it used to give up after a few minutes), and checks at once when it returns to the foreground.
 - Added SETUP.md: how to build the site on Cloudflare from scratch.
