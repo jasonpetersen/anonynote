@@ -48,22 +48,38 @@ body[data-theme="2"] {/* THEME 2 (DESERT SUNSET) */
 	--l-floor-dim: 0;
 }
 
-/* USER LOCK */
+body[data-theme="3"] {/* THEME 3 (HIGH CONTRAST): deep hues, white text at least 12:1, yellow links at least 11:1 */
+	--color-0: #000000;
+	--color-1: #2b2b2b;
+	--color-2: #3d3300;
+	--color-3: #0d3d12;
+	--color-4: #003d38;
+	--color-5: #0f2a5c;
+	--color-6: #371761;
+	--color-7: #5c0f22;
+	--color-8: #542600;
+	--l-mid: 0.22;
+	--l-dim: 0.28;
+	--l-floor-mid: 0.40;
+	--l-floor-dim: 0.50;
+}
 
-#user-lock {
+/* LOADING OVERLAY (tints and blocks the screen while the app waits on the server) */
+
+#loading-overlay {
 	position: fixed;
 	top: 0;
 	left: 0;
 	width: 100%;
 	height: 100%;
-	z-index: 9500;
+	z-index: var(--z-loading);
 	opacity: 0;
 	visibility: hidden;
 	background-color: var(--bg-page);
 	/* animated by anim()/animToggle() in main.js (Web Animations API), not a CSS transition */
 }
 
-#user-lock.display {
+#loading-overlay.display {
 	opacity: 0.5;
 	visibility: visible;
 }
@@ -220,7 +236,7 @@ body[data-offline-mode="2"] #header #app-header-wrapper #icon-status {
 	color: var(--text-inv);
 	font-size: 18px;
 	text-align: center;
-	z-index: 8000;
+	z-index: var(--z-popup);
 	/* animated by anim()/animToggle() in main.js (Web Animations API), not a CSS transition */
 }
 
@@ -302,7 +318,7 @@ body[data-offline-mode="2"] #header #app-header-wrapper #icon-status {
 	height: 40px;
 	color: var(--text-header);
 	cursor: pointer;
-	z-index: 9999;
+	z-index: var(--z-settings);
 }
 
 .no-touchevents #settings-button:hover {
@@ -342,6 +358,27 @@ body[data-offline-mode="2"] #header #app-header-wrapper #icon-status {
 	outline: none;
 }
 
+.settings-toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	padding: 0;
+	border: none;
+	background: none;
+	font-size: 1em;
+	font-weight: 500;
+	color: var(--text-default);
+	cursor: pointer;
+}
+
+.settings-toggle .fa {
+	font-size: 1.6em;
+}
+
+.settings-toggle:focus {
+	outline: none;
+}
+
 /* MODAL WINDOW */
 
 #modal {
@@ -351,7 +388,7 @@ body[data-offline-mode="2"] #header #app-header-wrapper #icon-status {
 	flex-direction: row;
 	justify-content: center;
 	align-items: center;
-	z-index: 20000;
+	z-index: var(--z-modal);
 	width: 100%;
 	height: 100%;
 	top: 0;
@@ -376,7 +413,7 @@ body[data-offline-mode="2"] #header #app-header-wrapper #icon-status {
 	overflow: hidden;
 	width: 90vw;
 	max-width: 767px;
-	z-index: 20001;
+	z-index: calc(var(--z-modal) + 1);
 	opacity: 0;
 	-webkit-transform: translateZ(0) translateY(30vh);
 	transform: translateZ(0) translateY(30vh);
@@ -447,6 +484,11 @@ body[data-offline-mode="2"] #header #app-header-wrapper #icon-status {
 	#modal #modal-window .modal-window-wrapper-top {
 		font-size: 1.5em;
 	}
+}
+
+#modal #modal-window .modal-note-excerpt {
+	font-style: italic;
+	opacity: 0.75;
 }
 
 #modal #modal-window .modal-window-wrapper-bottom {
@@ -650,15 +692,43 @@ body[data-offline-mode="2"] #header #app-header-wrapper #icon-status {
 	/* animated by anim()/animToggle() in main.js (Web Animations API), not a CSS transition */
 }
 
-#recent-notepads button {
+#recent-notepads .recent-row {
+	position: relative;
 	border-bottom: 1pt solid var(--text-default);
-	border-radius: 0;
 }
 
-#recent-notepads button:last-child {
-	border-bottom: none !important;
+#recent-notepads .recent-row:last-child {
+	border-bottom: none;
+}
+
+#recent-notepads .recent-open {
+	border-radius: 0;
+	padding-left: 56px;
+	padding-right: 56px;
+}
+
+#recent-notepads .recent-row:last-child .recent-open {
 	border-bottom-left-radius: var(--radius);
 	border-bottom-right-radius: var(--radius);
+}
+
+/* its own tap target at the row's right edge, separate from the button that opens the notepad */
+#recent-notepads .recent-remove {
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	width: 56px;
+	padding: 0;
+	border: none;
+	background: none;
+	font-size: 1.1em;
+	color: color-mix(in srgb, var(--text-default) 55%, transparent);
+	cursor: pointer;
+}
+
+.no-touchevents #recent-notepads .recent-remove:hover {
+	color: var(--text-default);
 }
 
 body[data-web-app="1"] #recent-notepads-wrapper {
@@ -767,7 +837,7 @@ body[data-web-app="1"] #recent-notepads-wrapper {
 	width: 100%;
 	font-size: 1.5em;
 	font-weight: 500;
-	padding: 5px;
+	padding: 5px 10px;/* left and right match the notepad name */
 	cursor: pointer;
 	box-sizing: border-box;
 	outline: none;
@@ -858,9 +928,24 @@ body[data-web-app="1"] #recent-notepads-wrapper {
 	}
 }
 
+/* six buttons: two even rows of three, then one row of six once every language's labels fit (about 1100px for Greek);
+   768, 992/993 and 1200 are the Bootstrap breakpoints this stylesheet already follows */
+@media screen and (min-width: 768px) {
+	#notepad-btns {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+	}
+}
+
 @media screen and (min-width: 993px) {
 	#notepad-btns {
 		gap: 20px;
+	}
+}
+
+@media screen and (min-width: 1200px) {
+	#notepad-btns {
+		grid-template-columns: repeat(6, 1fr);
 	}
 }
 
@@ -1218,35 +1303,77 @@ body[data-web-app="1"] #recent-notepads-wrapper {
 	#notepad-table .col-4 .note {
 		font-size: 1em;
 	}
-	#notepad-table .col-4 .note .note-short {
-		display: inline;
-	}
-	#notepad-table .col-4 .note .note-short {
-		display: inline;
-	}
-	#notepad-table .col-4 .note .note-full {
-		display: none;
-	}
 }
 
 @media screen and (min-width: 768px) {
 	#notepad-table .col-4 .note {
 		font-size: 1.2em;
 	}
-	#notepad-table .col-4 .note .note-short {
-		display: none;
-	}
-	#notepad-table .col-4 .note .note-full {
-		display: inline;
-	}
 }
 
-#notepad-table .col-4 .note .note-short.hidden {
+/* Chrome's built-in scroll anchoring would adjust on top of notesExpandAll()'s own, and Safari has none: turn it off
+   here so every browser behaves the same */
+#notepad {
+	overflow-anchor: none;
+}
+
+/* long notes fold at 5 lines (noteLines in anonynote.js) on every screen; notesMeasure() marks them .note-long */
+#notepad-table .col-4 .note .note-full {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 5;
+	line-clamp: 5;
+	overflow: hidden;
+}
+
+#notepad-table .col-4 .note.note-open .note-full {
+	display: block;
+	-webkit-line-clamp: unset;
+	line-clamp: none;
+	overflow: visible;
+}
+
+/* the last visible line fades out; a mask on the text itself, so it works on every note color */
+#notepad-table .col-4 .note.note-long:not(.note-open) .note-full {
+	-webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5em), transparent);
+	mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5em), transparent);
+}
+
+#notepad-table .col-4 .note-more {
+	display: none;
+	padding: 4px 10px;
+	margin: 2px 0 0 -10px;/* even padding for the rounded hover shape; the label still lines up with the note text */
+	border-radius: var(--radius);
+	border: none;
+	background: none;
+	color: inherit;
+	font-family: inherit;
+	font-size: 0.95em;
+	font-weight: 700;
+	white-space: nowrap;
+	width: auto;
+	height: auto;/* the general row-button rule fixes buttons at 40 by 40px */
+	cursor: pointer;
+}
+
+#notepad-table .col-4 .note.note-long + .note-more {
+	display: inline-block;
+}
+
+#notepad-table .col-4 .note-less-label,
+#notepad-table .col-4 .note.note-open + .note-more .note-more-label {
 	display: none;
 }
 
-#notepad-table .col-4 .note .note-full.display {
+#notepad-table .col-4 .note.note-open + .note-more .note-less-label {
 	display: inline;
+}
+
+@media screen and (max-width: 767px) {
+	#notepad-table .col-4 .note-more {
+		padding: 14px 12px;/* a thumb-sized target (about 44px) without looking bigger */
+		margin: -10px 0 -14px -12px;
+	}
 }
 
 #notepad-table .col-4 .note > span {
@@ -1376,17 +1503,66 @@ body[data-web-app="1"] #recent-notepads-wrapper {
 
 /* NOTE EDIT */
 
+/* color and check: on wider screens, buttons sit at the outside edges with their labels inside; on phones they stack, buttons on the left */
 #color-selector-wrapper {
 	display: flex;
 	flex-direction: row;
+	justify-content: space-between;
 	align-items: center;
+	gap: 10px 20px;
 	margin-bottom: 20px;
 }
 
+#edit-color-wrapper,
+#edit-check-wrapper {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 10px;
+}
+
 #color-selector-wrapper .h3 {
-	float: left;
 	line-height: 35px;
-	margin-right: 10px;
+	margin: 0;
+}
+
+#edit-check {
+	color: inherit;
+	font-size: 2.2em;
+	line-height: 1;
+}
+
+#edit-check .fa-checkbox:before {
+	content: "\2610";
+}
+
+#edit-check[aria-checked="true"] .fa-checkbox:before {
+	content: "\2611";
+}
+
+@media screen and (max-width: 480px) {
+	#color-selector-wrapper {
+		flex-direction: column;
+		align-items: flex-start;
+	}
+
+	#edit-check-wrapper {
+		flex-direction: row-reverse;
+	}
+
+	#edit-check {
+		width: 40px;
+	}
+}
+
+#note-text[data-is-checked="1"] {
+	background-image: repeating-linear-gradient(
+		45deg,
+		var(--bg-stripe),
+		var(--bg-stripe) 10px,
+		transparent 10px,
+		transparent 20px
+	);
 }
 
 #color-selector-wrapper #edit-color-selector {
@@ -1441,7 +1617,7 @@ body[data-web-app="1"] #recent-notepads-wrapper {
 	flex-direction: column;
 	justify-content: center;
 	align-items: center;
-	z-index: 5000;
+	z-index: var(--z-floating);
 	opacity: 0;
 	visibility: hidden;
 	/* animated by anim()/animToggle() in main.js (Web Animations API), not a CSS transition */
@@ -1509,6 +1685,11 @@ body.noscroll #sticky-buttons {
 #sticky-buttons-expand-group.display {
 	opacity: 1;
 	visibility: visible;
+}
+
+#sticky-buttons-expand-group button.disabled {
+	opacity: 0.25;
+	pointer-events: none;
 }
 
 #sticky-buttons-expand-group button {
@@ -2095,4 +2276,116 @@ body.noscroll #sticky-buttons {
 
 body[data-theme="1"] .note-row[data-color="0"] {
 	--bg-stripe: rgba(255,255,255,0.12);
+}
+
+/* THEME 3 (HIGH CONTRAST): edges that the other themes draw with fill color alone */
+
+body[data-theme="3"] #header {
+	box-shadow: 0 2px 0 0 #ffffff;
+	-webkit-box-shadow: 0 2px 0 0 #ffffff;
+}
+
+body[data-theme="3"] #footer {
+	box-shadow: 0 -2px 0 0 #ffffff;
+}
+
+body[data-theme="3"] input[type="text"],
+body[data-theme="3"] input:not([type]),
+body[data-theme="3"] textarea,
+body[data-theme="3"] select {
+	box-shadow: inset 0 0 0 2px #ffffff;/* inset, so no sizes change */
+}
+
+body[data-theme="3"] #home .label .label-info button {
+	color: #ff8a80;
+}
+
+.no-touchevents body[data-theme="3"] #home .label .label-info button:hover {
+	color: #ffffff;
+}
+
+body[data-theme="3"] #sticky-add .fa-inverse {
+	color: #000000;/* the plus, on the yellow circle */
+}
+
+body[data-theme="3"] #sticky-buttons-expand-group button {
+	opacity: 1;/* no half-strength icons */
+}
+
+body[data-theme="3"] .note-row .note a:link,
+body[data-theme="3"] .note-row .note a:visited,
+body[data-theme="3"] .note-row .note a:active {
+	color: #ffff00;/* at least 11:1 on every note color */
+	text-decoration: underline;
+}
+
+body[data-theme="3"] .settings-section-label {
+	color: #b3b3b3;/* about 10:1; the other themes fade these to 40% */
+}
+
+body[data-theme="3"] #popup-status.red,
+body[data-theme="3"] #popup-status.green,
+body[data-theme="3"] #popup-status.blue,
+body[data-theme="3"] #popup-status.yellow {
+	color: #000000;
+}
+
+body[data-theme="3"] #popup-status.red { background-color: var(--btn-red); }
+body[data-theme="3"] #popup-status.green { background-color: var(--btn-green); }
+body[data-theme="3"] #popup-status.blue { background-color: var(--btn-blue); }
+body[data-theme="3"] #popup-status.yellow { background-color: var(--btn-yellow); }
+
+body[data-theme="3"] #popup-status {
+	box-shadow: 0 -2px 0 0 #ffffff;/* edge against the black page */
+}
+
+body[data-theme="3"] ::placeholder,
+body[data-theme="3"] #np-desc-textarea::placeholder {
+	color: #cccccc;/* placeholders count as text: 13:1 on black, 7.9:1 on the description's hover gray */
+	opacity: 1;
+}
+
+/* the name's hover and the description's focus mix the link yellow into the page, which leaves white text near 4:1 */
+.no-touchevents body[data-theme="3"] #np-rename #np-name-wrapper:hover,
+body[data-theme="3"] #np-desc-textarea:focus,
+.no-touchevents body[data-theme="3"] #np-desc-textarea:focus:hover,
+.no-touchevents body[data-theme="3"] #np-desc-textarea:placeholder-shown:hover {
+	background-color: var(--bg-input-accent);
+}
+
+.no-touchevents body[data-theme="3"] #np-desc-textarea:placeholder-shown:hover {
+	color: var(--text-default);
+}
+
+/* a visible edge for the modal window, which is black on a near-black backdrop */
+body[data-theme="3"] #modal #modal-window {
+	box-shadow: 0 0 0 2px #ffffff;/* outside the box, so nothing inside moves */
+}
+
+/* checked notes: no stripes in this theme; the checkbox shows the state */
+body[data-theme="3"] #notepad-table .note-row[data-is-checked="1"] {
+	background-image: none;
+}
+
+body[data-theme="3"] #note-text[data-is-checked="1"] {
+	background-image: none;/* the Check box on the edit page already shows the state */
+}
+
+body[data-theme="3"] #notepad-table .col-4 .note.note-long:not(.note-open) .note-full {
+	-webkit-mask-image: none;/* a fade is reduced contrast; the text stops at line 5 with an ellipsis */
+	mask-image: none;
+}
+
+body[data-theme="3"] #sticky-buttons-expand-group button.disabled {
+	opacity: 0.35;
+}
+
+/* the edit page's color button: solid white with a black icon, like Home (the other themes draw it see-through) */
+body[data-theme="3"] #color-selector-wrapper #edit-color-selector {
+	background-color: #ffffff;
+	color: #000000;
+}
+
+.no-touchevents body[data-theme="3"] #color-selector-wrapper #edit-color-selector:hover {
+	background-color: #cccccc;
 }

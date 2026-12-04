@@ -7,7 +7,8 @@
 	"themes": {
 		"light": "Claro",
 		"dark": "Oscuro",
-		"desert_sunset": "Atardecer en el desierto"
+		"desert_sunset": "Atardecer en el desierto",
+		"high_contrast": "Alto contraste"
 	},
 	"header": {
 		"menu": "Menú",
@@ -21,7 +22,8 @@
 		"input_label": "Escribe un nombre de bloc de notas <br class='visible-sm'/>nuevo o existente",
 		"info": "Distingue mayúsculas/minúsculas, se aceptan todos los caracteres, máx. 16",
 		"recent": "Blocs de notas recientes",
-		"recent_label": "O selecciona un bloc de notas abierto recientemente"
+		"recent_label": "O selecciona un bloc de notas abierto recientemente",
+		"recent_remove": "Quitar de la lista"
 	},
 	"about": {
 		"title": "Acerca de",
@@ -56,7 +58,10 @@
 		"desc_char": "caracteres",
 		"empty_msg": "No hay notas",
 		"empty_tip": "Sugerencia: vuelve aquí escribiendo de nuevo el nombre del bloc de notas o marcando esta página como favorita",
-		"expand": "Leer más",
+		"note_more": "Más",
+		"note_less": "Menos",
+		"expand_all": "Expandir todo",
+		"collapse_all": "Contraer todo",
 		"moveup": "Mover arriba",
 		"movedown": "Mover abajo",
 		"options": "Opciones",
@@ -90,6 +95,13 @@
 	},
 	"modal": {
 		"delete_all": "¿Estás seguro de que quieres eliminar todas las notas de este bloc de notas?",
+		"delete_note": "¿Estás seguro de que quieres eliminar esta nota?",
+		"recent_remove": {
+			"question": "¿Quitar \"{name}\" de este dispositivo?",
+			"detail": "El bloc de notas en sí no se elimina. Puedes volver a abrirlo escribiendo su nombre.",
+			"unsynced": "Tiene cambios recientes que no han llegado al servidor y que se perderán.",
+			"unsaved": "Nunca se guardó en el servidor, así que esto lo elimina de forma permanente."
+		},
 		"api": {
 			"prompt": "API JSON",
 			"prompt_detail": "Accede a los datos de este bloc de notas de forma programática en la siguiente URL"
@@ -102,8 +114,9 @@
 			"appearance": "Apariencia",
 			"language": "Idioma",
 			"data": "Datos",
-			"data_detail": "Para resolver problemas o para borrar los datos de notas de tu dispositivo, puedes vaciar la base de datos local. Al hacerlo se eliminarán todas las notas sin sincronizar creadas en modo sin conexión.",
-			"purge_idb": "Vaciar base de datos local"
+			"data_detail": "Para quitar tus blocs de notas y notas de este dispositivo, haz clic en el botón de abajo. Lo que ya se sincronizó sigue seguro en el servidor: abre un bloc de notas por su nombre para recuperarlo. Los cambios que aún no se han sincronizado se perderán.",
+			"purge_idb": "Borrar datos locales",
+			"show_recent": "Mostrar blocs de notas recientes"
 		},
 		"sync": {
 			"renamed": {

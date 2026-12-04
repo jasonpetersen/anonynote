@@ -7,7 +7,8 @@
 	"themes": {
 		"light": "Light",
 		"dark": "Dark",
-		"desert_sunset": "Desert Sunset"
+		"desert_sunset": "Desert Sunset",
+		"high_contrast": "High Contrast"
 	},
 	"header": {
 		"menu": "Menu",
@@ -21,7 +22,8 @@
 		"input_label": "Type a new or existing <br class='visible-sm'/>notepad name",
 		"info": "Case-sensitive, any characters accepted, max 16",
 		"recent": "Recent notepads",
-		"recent_label": "Or select a recently opened notepad"
+		"recent_label": "Or select a recently opened notepad",
+		"recent_remove": "Remove from list"
 	},
 	"about": {
 		"title": "About",
@@ -56,7 +58,10 @@
 		"desc_char": "characters",
 		"empty_msg": "There are no notes",
 		"empty_tip": "Tip: return here by either retyping the notepad name or bookmarking this page",
-		"expand": "Read more",
+		"note_more": "More",
+		"note_less": "Less",
+		"expand_all": "Expand all",
+		"collapse_all": "Collapse all",
 		"moveup": "Move up",
 		"movedown": "Move down",
 		"options": "Options",
@@ -90,6 +95,13 @@
 	},
 	"modal": {
 		"delete_all": "Are you sure you want to delete all notes from this notepad?",
+		"delete_note": "Are you sure you want to delete this note?",
+		"recent_remove": {
+			"question": "Remove \"{name}\" from this device?",
+			"detail": "The notepad itself isn't deleted. You can open it again by typing its name.",
+			"unsynced": "It has recent changes that haven't reached the server, which will be lost.",
+			"unsaved": "It was never saved to the server, so this deletes it permanently."
+		},
 		"api": {
 			"prompt": "JSON API",
 			"prompt_detail": "Access this notepad's data programmatically at the following URL"
@@ -102,8 +114,9 @@
 			"appearance": "Appearance",
 			"language": "Language",
 			"data": "Data",
-			"data_detail": "To troubleshoot any problems, or to clear note data off of your local device, you may want to purge the IndexedDB database. Doing so will delete all unsynced notes created in Offline Mode.",
-			"purge_idb": "Purge Local Database"
+			"data_detail": "To remove your notepads and notes from this device, click the button below. Anything already synced stays safe on the server: open a notepad by its name to bring it back. Changes that haven't synced yet will be lost.",
+			"purge_idb": "Clear Local Data",
+			"show_recent": "Show recent notepads"
 		},
 		"sync": {
 			"renamed": {

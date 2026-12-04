@@ -7,7 +7,8 @@
 	"themes": {
 		"light": "Claro",
 		"dark": "Escuro",
-		"desert_sunset": "Pôr do sol no deserto"
+		"desert_sunset": "Pôr do sol no deserto",
+		"high_contrast": "Alto contraste"
 	},
 	"header": {
 		"menu": "Menu",
@@ -21,7 +22,8 @@
 		"input_label": "Digite o nome de um<br class='visible-sm'/>bloco de notas novo ou existente",
 		"info": "Diferencia maiúsculas de minúsculas, aceita qualquer caractere, máximo de 16",
 		"recent": "Blocos de notas recentes",
-		"recent_label": "Ou selecione um bloco de notas aberto recentemente"
+		"recent_label": "Ou selecione um bloco de notas aberto recentemente",
+		"recent_remove": "Remover da lista"
 	},
 	"about": {
 		"title": "Sobre",
@@ -56,7 +58,10 @@
 		"desc_char": "caracteres",
 		"empty_msg": "Nenhuma nota",
 		"empty_tip": "Dica: Digite o nome do bloco de notas novamente ou salve esta página nos favoritos para voltar facilmente",
-		"expand": "Ler mais",
+		"note_more": "Mais",
+		"note_less": "Menos",
+		"expand_all": "Expandir tudo",
+		"collapse_all": "Recolher tudo",
 		"moveup": "Mover para cima",
 		"movedown": "Mover para baixo",
 		"options": "Opções",
@@ -90,6 +95,13 @@
 	},
 	"modal": {
 		"delete_all": "Tem certeza que deseja excluir todas as notas deste bloco de notas?",
+		"delete_note": "Tem certeza que deseja excluir esta nota?",
+		"recent_remove": {
+			"question": "Remover \"{name}\" deste dispositivo?",
+			"detail": "O bloco de notas em si não é excluído. Você pode abri-lo novamente digitando o nome dele.",
+			"unsynced": "Ele tem alterações recentes que não chegaram ao servidor, que serão perdidas.",
+			"unsaved": "Ele nunca foi salvo no servidor, então isto o exclui permanentemente."
+		},
 		"api": {
 			"prompt": "JSON API",
 			"prompt_detail": "Acesse os dados deste bloco de notas de forma programática pela URL abaixo"
@@ -102,8 +114,9 @@
 			"appearance": "Aparência",
 			"language": "Idioma",
 			"data": "Dados",
-			"data_detail": "Para solucionar problemas ou apagar os dados das notas do seu dispositivo, você pode limpar o banco de dados local. Isso excluirá todas as notas não sincronizadas criadas no modo offline.",
-			"purge_idb": "Limpar banco de dados local"
+			"data_detail": "Para remover seus blocos de notas e notas deste dispositivo, clique no botão abaixo. O que já foi sincronizado continua seguro no servidor: abra um bloco de notas pelo nome para recuperá-lo. As alterações que ainda não foram sincronizadas serão perdidas.",
+			"purge_idb": "Limpar dados locais",
+			"show_recent": "Mostrar blocos de notas recentes"
 		},
 		"sync": {
 			"renamed": {

@@ -1,3 +1,19 @@
+/* Z-INDEX SCALE: every page-level layer, bottom to top. Only the order matters; the gaps leave room for new layers.
+   Note internals (columns, the ⋯ tools, the color picker) use 1000 and below, so page layers start above that.
+   The splash screen's value is also in the inline CSS at the top of src/pages/html/index.html. */
+
+:root {
+	--z-floating: 2000;/* the floating ⋮ group and + button */
+	--z-header: 3000;
+	--z-settings: 3100;/* the gear, laid over the header */
+	--z-menu: 3200;
+	--z-menu-button: 3300;/* above the menu: it is also the ✕ that closes it */
+	--z-loading: 4000;/* the loading overlay: covers everything above while the app waits on the server */
+	--z-modal: 5000;
+	--z-popup: 6000;/* brief messages, never dimmed or hidden by a modal */
+	--z-splash: 9000;
+}
+
 /* CSS VARIABLES */
 
 :root {/* THEME 0 (LIGHT) */
@@ -26,6 +42,7 @@
 	--btn-magenta: #c435bd;
 	--btn-yellow: #bdc435;
 	--btn-orange: #c48335;
+	--btn-accent: #058a9b;/* sixth top-row color: middle of the widest hue gap among red, orange, green and blue, at their average OKLCH lightness and chroma */
 	--dis-bg-mix: white;
 	--dis-bg-pct: 30%;
 	--dis-text-mix: white;
@@ -58,6 +75,7 @@ body[data-theme="1"] {/* THEME 1 (DARK) */
 	--btn-magenta: #c435bd;
 	--btn-yellow: #bdc435;
 	--btn-orange: #c48335;
+	--btn-accent: #058a9b;/* sixth top-row color: middle of the widest hue gap among red, orange, green and blue, at their average OKLCH lightness and chroma */
 	--dis-bg-mix: black;
 	--dis-bg-pct: 40%;
 	--dis-text-mix: #808080;
@@ -90,10 +108,44 @@ body[data-theme="2"] {/* THEME 2 (DESERT SUNSET) */
 	--btn-magenta: #e55135;
 	--btn-yellow: #efaa36;
 	--btn-orange: #ec7a22;
+	--btn-accent: #9463b4;/* sixth top-row color: middle of the widest hue gap among red, orange, green and blue, at their average OKLCH lightness and chroma */
 	--dis-bg-mix: white;
 	--dis-bg-pct: 40%;
 	--dis-text-mix: white;
 	--dis-text-pct: 20%;
+}
+
+body[data-theme="3"] {/* THEME 3 (HIGH CONTRAST): WCAG AAA, text at least 7:1 (most well above), control edges at least 3:1, no translucent text */
+	--primary: #000000;
+	--bg-page: #000000;
+	--bg-page-inv: #ffffff;
+	--bg-input: #000000;
+	--bg-input-accent: rgba(255,255,255,0.2);
+	--bg-overlay: rgba(0,0,0,0.85);
+	--bg-circle: rgba(255,255,255,0.6);
+	--bg-stripe: rgba(128,128,128,0.45);/* visible on every note color, white text stays at least 7.4:1 */
+	--bg-success: #69e07a;
+	--bg-sticky-add: #ffe94d;
+	--text-default: #ffffff;
+	--text-inv: #000000;
+	--text-header: #ffffff;
+	--text-link: #ffff00;
+	--text-success: #69e07a;
+	--border-notepad: #ffffff;
+	--radius: 10px;
+	--btn-color-text: #000000;
+	--btn-red: #ff8a80;
+	--btn-green: #69e07a;
+	--btn-blue: #9db8ff;
+	--btn-cyan: #4de8ff;
+	--btn-magenta: #ff8cff;
+	--btn-yellow: #ffe94d;
+	--btn-orange: #ffab5c;
+	--btn-accent: #02d3e8;/* sixth top-row color: middle of the widest hue gap among red, orange, green and blue, at their average OKLCH lightness and chroma */
+	--dis-bg-mix: black;
+	--dis-bg-pct: 45%;
+	--dis-text-mix: #808080;
+	--dis-text-pct: 50%;
 }
 
 /* FOUNDATION STYLES */
@@ -329,7 +381,7 @@ textarea::placeholder {
 
 #menu {
 	position: fixed;
-	z-index: 10000;
+	z-index: var(--z-menu);
 	width: 100%;
 	height: 0;
 	top: 0;
@@ -415,7 +467,7 @@ textarea::placeholder {
 	height: 60px;
 	color: #ffffff;
 	background-color: var(--primary);
-	z-index: 9000;
+	z-index: var(--z-header);
 	-webkit-box-shadow: 0 5px 0 0 color-mix(in srgb, var(--primary) 50%, transparent);
 		-moz-box-shadow: 0 5px 0 0 color-mix(in srgb, var(--primary) 50%, transparent);
 				  box-shadow: 0 5px 0 0 color-mix(in srgb, var(--primary) 50%, transparent);
@@ -472,7 +524,7 @@ body.noscroll #header {
 	height: 40px;
 	color: var(--text-header);
 	cursor: pointer;
-	z-index: 10001;
+	z-index: var(--z-menu-button);
 }
 
 .no-touchevents #menu-button:hover {
@@ -1138,6 +1190,26 @@ body.noscroll #menu-button {
 
 /* */
 
+.button.accent,
+.button.accent:active {
+	background-color: var(--btn-accent);
+}
+
+.button.accent.empty,
+.button.accent.empty:active {
+	color: var(--btn-accent);
+}
+
+.no-touchevents .button.accent:hover {
+	background-color: oklch(from var(--btn-accent) calc(l + 0.12) c h);
+}
+
+.no-touchevents .button.accent.empty:hover {
+	color: oklch(from var(--btn-accent) calc(l + 0.12) c h);
+}
+
+/* */
+
 .button.yellow,
 .button.yellow:active {
 	background-color: var(--btn-yellow);
@@ -1230,6 +1302,17 @@ body.noscroll #menu-button {
 .magenta[disabled]:active {
 	background: color-mix(in oklch, var(--btn-magenta) var(--dis-bg-pct), var(--dis-bg-mix));
 	color: color-mix(in oklch, var(--btn-magenta) var(--dis-text-pct), var(--dis-text-mix));
+	pointer-events: none;
+}
+
+.accent.disabled,
+.no-touchevents .accent.disabled:hover,
+.accent.disabled:active,
+.accent[disabled],
+.no-touchevents .accent[disabled]:hover,
+.accent[disabled]:active {
+	background: color-mix(in oklch, var(--btn-accent) var(--dis-bg-pct), var(--dis-bg-mix));
+	color: color-mix(in oklch, var(--btn-accent) var(--dis-text-pct), var(--dis-text-mix));
 	pointer-events: none;
 }
 

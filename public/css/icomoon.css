@@ -410,6 +410,14 @@
 	content: "\27f3";
 }
 
+.fa-expand:before {
+	content: "\21d5";
+}
+
+.fa-collapse:before {
+	content: "\21f3";
+}
+
 .fa-check:before {
 	content: "\2714";
 }

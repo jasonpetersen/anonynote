@@ -18,7 +18,7 @@ function escapeHtml(str) {
 	return String(str ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#039;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 const npdescMaxChar = 160;// number; notepad description character limit, also defined in global.php
-const truncateNote = 150;// number; note characters to show before hiding the rest behind a 'read more' link (on mobile only)
+const noteLines = 5;// number; lines a long note shows before the rest folds away behind a "More" link (every screen size)
 const notePrefix = "note-";// string; prefix for note ids
 
 const isInWebApp = ((window.navigator.standalone == true) || (window.matchMedia('(display-mode: standalone)').matches)) ? true : false;// boolean; whether we're operating from within an iOS or Android web app environment
@@ -26,7 +26,8 @@ const clipboardAccess = (typeof navigator.clipboard === 'undefined') ? false : t
 const themeRegistry = [
 	{ id: 0, key: 'light'         },
 	{ id: 1, key: 'dark'          },
-	{ id: 2, key: 'desert_sunset' }
+	{ id: 2, key: 'desert_sunset' },
+	{ id: 3, key: 'high_contrast' }
 ];// ordered list of available themes; id matches data-theme attribute and localStorage value; key maps to locale.themes[key]
 
 //** STATE VARIABLES **//
@@ -48,6 +49,7 @@ if (_storedTheme !== null && themeRegistry[parseInt(_storedTheme)] !== undefined
 	currentTheme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 1 : 0;
 	localStorage.setItem('_theme', String(currentTheme));
 }// number; current theme ID — 0 = light (OS default), 1 = dark (OS default), 2+ = user selection only
+let showRecent = localStorage.getItem('_recentNotepads') !== '0';// boolean; show the recent notepads list on the home page (installed app only); on unless turned off in Settings
 let catalog = {};// object; holds information on every notepad opened on this device
 let notepads = {};// object; holds all the notes for all the notepads opened on this device
 
@@ -1208,11 +1210,11 @@ function findNotepadByHash(hash) {
 }
 
 // build or re-build the recently opened notepads list
-// home page, web app mode only, max 10
+// home page, web app mode only, max 10; hidden when turned off in Settings
 function buildRecentNotepads() {
 	if (!isInWebApp) return;
 	let _rnw = document.getElementById('recent-notepads-wrapper');
-	if (Object.keys(catalog).length == 0) {
+	if ((!showRecent) || (Object.keys(catalog).length == 0)) {
 		_rnw.style.display = 'none';
 		return;
 	} else {
@@ -1226,13 +1228,65 @@ function buildRecentNotepads() {
 		catalogOrdered[key] = { "npidLocal": key, "npname": value["npname"], "lastOpen": value["lastOpen"] };
 	});
 	catalogOrdered.sort(function(a, b){return b.lastOpen - a.lastOpen}).slice(0, 10).forEach(function(c) {
-		_rn.insertAdjacentHTML('beforeend',
-			`<button type="button" class="button large full-width white" onclick="notepadIdLocal=${c.npidLocal};buildNotepad('forward');">${escapeHtml(c.npname)}</button>`
-		);
+		_rn.insertAdjacentHTML('beforeend', [
+			'<div class="recent-row">',
+			`	<button type="button" class="button large full-width white recent-open" onclick="notepadIdLocal=${c.npidLocal};buildNotepad('forward');">${escapeHtml(c.npname)}</button>`,
+			`	<button type="button" class="recent-remove" aria-label="${locale.app.recent_remove}" title="${locale.app.recent_remove}" onclick="removeRecentModal(${c.npidLocal});"><i class="fa fa-times"></i></button>`,
+			'</div>'
+		].join("\n"));
 	});
 	document.getElementById('recent-notepads-button').classList.remove('active');
 	animStop(_rn);
 	_rn.style.maxHeight = '0px';
+}
+
+// does this notepad have changes still waiting to reach the server?
+function recentPending(npid) {
+	return hasPendingPad(npid) || (pendingNoteMarkers(npid).size > 0);
+}
+
+// confirm removing a notepad from the recent list; warn = it still has unsent changes that removal would lose
+function removeRecentModal(npid, warn) {
+	if (!catalog[npid]) return;
+	let strings = locale.modal.recent_remove;
+	let question = strings.question.replace('{name}', function() { return escapeHtml(catalog[npid]["npname"]); });
+	let detail = (!warn) ? strings.detail : (catalog[npid]["nphash"] ? strings.unsynced : strings.unsaved);
+	let modalContent = [
+		`<i id="modal-close" class="fa fa-times" title="${locale.general.close}" onclick="modalToggle('off');"></i>`,
+		'<div class="row modal-window-wrapper-top">',
+		`	<p>${question}</p>`,
+		`	<p class="smaller">${detail}</p>`,
+		'</div>',
+		'<div class="row modal-window-wrapper-bottom">',
+		`	<button type="button" class="color red button large" aria-label="${locale.general.yes}" onclick="removeRecentConfirm(${Number(npid)}, ${warn ? 'true' : 'false'});">${locale.general.yes}</button>`,
+		`	<button type="button" class="color green button large" aria-label="${locale.general.no}" onclick="modalToggle('off');">${locale.general.no}</button>`,
+		'</div>'
+	].join("\n");
+	document.getElementById('modal-window').innerHTML = modalContent;
+	modalToggle("on");// already open when swapping in the warning: then this does nothing
+	if ((!warn) && recentPending(npid)) outboxKick();// start sending now, so it is likely done by the time they answer
+}
+
+// remove a notepad from this device (the server copy is untouched); first give unsent changes a chance to go out
+async function removeRecentConfirm(npid, warned) {
+	if ((!warned) && recentPending(npid)) {
+		document.querySelectorAll('#modal-window button').forEach(function(b) { b.disabled = true; });
+		modalForce = true;
+		await outboxFlush();// returns at once when offline, or when another send is running (then we wait on it below)
+		let until = Date.now() + 5000;
+		while (recentPending(npid) && (Date.now() < until) && navigator.onLine && (offlineState != 2)) {
+			await new Promise(function(r) { setTimeout(r, 300); });
+		}
+		modalForce = false;
+		if (recentPending(npid)) {// couldn't send: say what will be lost and let them decide
+			removeRecentModal(npid, true);
+			return;
+		}
+	}
+	await outboxForgetNotepad(npid);
+	if (notepadIdLocal == npid) notepadIdLocal = void 0;
+	modalToggle("off");
+	buildRecentNotepads();
 }
 
 //** NOTEPAD **//
@@ -1339,6 +1393,9 @@ function buildNotepadRender(arg, scrPos, elem, hasNotes, allNotes) {
 		'		</button>',
 		`		<button id="sort-modal-button" type="button" class="button color orange responsive" aria-label="${locale.notepad.sort}" onclick="sortModal();">`,
 		`			<i class="fa fa-sort"></i><span> ${locale.notepad.sort}</span>`,
+		'		</button>',
+		`		<button id="expand-all-button" type="button" class="button color accent responsive disabled" aria-label="${locale.notepad.expand_all}" title="${locale.notepad.expand_all}" onclick="notesExpandAll();">`,
+		`			<i class="fa fa-expand"></i><span class="expand-all-label"> ${locale.notepad.expand_all}</span>`,
 		'		</button>',
 		`		<button id="json-modal-button" type="button" class="button color blue responsive" aria-label="${locale.notepad.api}" onclick="apiModal();">`,
 		`			<i class="fa fa-code"></i><span> ${locale.notepad.api}</span>`,
@@ -1771,23 +1828,31 @@ function fillNotepadDesc() {
 function buildEdit(domID) {
 	// variables, objects, arrays
 	npScroll = window.scrollY;// remember notepad scroll position, for when we return to it
-	let ntColor, ntText;
+	let ntColor, ntText, ntChecked;
 	editDomId = domID;// store for saveNote() and deleteNoteOnEdit()
 	if (typeof domID === 'undefined') {// are we pulling up an existing note or a blank new note?
 		ntText = "";
 		ntColor = 0;
+		ntChecked = 0;
 	} else {
 		let thisLocalId = Number(document.querySelector(domID).getAttribute('data-local-id'));
 		ntColor = notepads[notepadIdLocal][thisLocalId]["color"];
 		ntText = notepads[notepadIdLocal][thisLocalId]["text"];
+		ntChecked = Number(notepads[notepadIdLocal][thisLocalId]["isChecked"]) ? 1 : 0;
 	}
 	let editContent = [
 		'<div id="color-selector-wrapper">',
-		`	<div class="h3">${locale.edit.pick}</div>`,
-		`	<button type="button" class="button circle color-selector" id="edit-color-selector" aria-label="${locale.notepad.change_color}" title="${locale.notepad.change_color}"><i class="fa fa-palette"></i></button>`,
+		'	<div id="edit-color-wrapper">',
+		`		<button type="button" class="button circle color-selector" id="edit-color-selector" aria-label="${locale.notepad.change_color}" title="${locale.notepad.change_color}"><i class="fa fa-palette"></i></button>`,
+		`		<div class="h3">${locale.edit.pick}</div>`,
+		'	</div>',
+		'	<div id="edit-check-wrapper">',
+		`		<div class="h3" aria-hidden="true">${locale.notepad.check}</div>`,
+		`		<button type="button" class="button empty checkbox" id="edit-check" role="checkbox" aria-checked="${ntChecked ? 'true' : 'false'}" aria-label="${locale.notepad.check}" title="${locale.notepad.check}" onclick="editCheckToggle();"><i class="fa fa-checkbox"></i></button>`,
+		'	</div>',
 		'</div>',
 		'<form>',
-		`	<textarea id="note-text" placeholder="${locale.edit.placeholder}" style="background-color: var(--color-${ntColor})"></textarea>`,
+		`	<textarea id="note-text" data-is-checked="${ntChecked}" placeholder="${locale.edit.placeholder}" style="background-color: var(--color-${ntColor})"></textarea>`,
 		'	<div id="note-edit-btns">',
 		'		<div>',
 		`			<button type="submit" class="button color green responsive" aria-label="${locale.general.save}" onclick="saveNote();">`,
@@ -1838,6 +1903,14 @@ function buildEdit(domID) {
 	} });
 }
 
+// toggle the checked state on the edit screen (applied to the note on save)
+function editCheckToggle() {
+	let _btn = document.getElementById('edit-check');
+	let toCheck = _btn.getAttribute('aria-checked') !== 'true';
+	_btn.setAttribute('aria-checked', toCheck ? 'true' : 'false');
+	document.getElementById('note-text').setAttribute('data-is-checked', toCheck ? 1 : 0);
+}
+
 // save a note
 function saveNote() {
 	let domID = editDomId;
@@ -1851,15 +1924,16 @@ function saveNote() {
 	let tsAction = getUnixTimestampMS();
 	let thisColorId = _ppGet(document.getElementById('edit-color-selector'));
 	let thisText = _noteText.value;
+	let thisChecked = document.getElementById('edit-check').getAttribute('aria-checked') === 'true' ? 1 : 0;
 	let thisLocalId;
 	if (typeof domID === 'undefined') {// create new note
 		thisLocalId = newLocalId();
 		domID = `#${notePrefix}${thisLocalId}`;
 		editDomId = domID;// update so async callback can reference the new row
-		let newNote = rowBuilder(thisLocalId, 0, thisColorId, 0, thisText);
+		let newNote = rowBuilder(thisLocalId, 0, thisColorId, thisChecked, thisText);
 		let maxOrg = 0;
 		for (let n in notepads[notepadIdLocal]) { if (notepads[notepadIdLocal][n]["org"] > maxOrg) maxOrg = notepads[notepadIdLocal][n]["org"]; }
-		notepads[notepadIdLocal][thisLocalId] = { "idRemote": 0, "org": maxOrg+1, "color": thisColorId, "isChecked": 0, "text": thisText, "lastEdit": Math.floor(tsAction/1000), "cid": newCid() };
+		notepads[notepadIdLocal][thisLocalId] = { "idRemote": 0, "org": maxOrg+1, "color": thisColorId, "isChecked": thisChecked, "text": thisText, "lastEdit": Math.floor(tsAction/1000), "cid": newCid() };
 		if (!document.getElementById('notepad-table')) notepadRoot("create");
 		document.getElementById('notepad-body').insertAdjacentHTML('afterbegin', newNote);
 		setCheckAllState();
@@ -1869,12 +1943,15 @@ function saveNote() {
 		thisLocalId = Number(document.querySelector(domID).getAttribute('data-local-id'));
 		notepads[notepadIdLocal][thisLocalId]["color"] = thisColorId;
 		notepads[notepadIdLocal][thisLocalId]["text"] = thisText;
+		notepads[notepadIdLocal][thisLocalId]["isChecked"] = thisChecked;
 		notepads[notepadIdLocal][thisLocalId]["lastEdit"] = Math.floor(tsAction/1000);
 		document.querySelector(domID).setAttribute('data-color', thisColorId);
+		document.querySelector(domID).setAttribute('data-is-checked', thisChecked);
+		setCheckAllState();
 		_ppSet(document.querySelector(`${domID} .color-selector`), thisColorId);
 		fillNoteText("append", domID, thisText);
 		returnToNotepad(npScroll, domID);
-		recordNoteChanges(notepadIdLocal, [{ idLocal: thisLocalId, kind: 'update', fields: ['text', 'color'] }]);
+		recordNoteChanges(notepadIdLocal, [{ idLocal: thisLocalId, kind: 'update', fields: ['text', 'color', 'checked'] }]);
 	}
 }
 
@@ -1949,6 +2026,26 @@ function deleteNote(domID) {
 		setCheckAllState();
 	} });
 	recordNoteChanges(notepadIdLocal, [{ idLocal: thisLocalId, kind: 'delete', ref: ref }]);
+}
+
+// confirm before deleting a note from the desktop row buttons
+function deleteNoteModal(domID) {
+	let thisLocalId = Number(document.querySelector(domID).getAttribute('data-local-id'));
+	let firstLine = String(notepads[notepadIdLocal][thisLocalId]["text"]).split("\n").map(function(l) { return l.trim(); }).find(function(l) { return l !== ""; }) || "";
+	let excerpt = (Array.from(firstLine).length > 80) ? Array.from(firstLine).slice(0, 80).join("").trimEnd() + "…" : firstLine;
+	let modalContent = [
+		`<i id="modal-close" class="fa fa-times" title="${locale.general.close}" onclick="modalToggle('off');"></i>`,
+		'<div class="row modal-window-wrapper-top">',
+		`	<p>${locale.modal.delete_note}</p>`,
+		`	<p class="modal-note-excerpt">${escapeHtml(excerpt)}</p>`,
+		'</div>',
+		'<div class="row modal-window-wrapper-bottom">',
+		`	<button type="button" class="color red button large" aria-label="${locale.general.yes}" onclick="modalToggle('off'); deleteNote('${domID}');">${locale.general.yes}</button>`,
+		`	<button type="button" class="color green button large" aria-label="${locale.general.no}" onclick="modalToggle('off');">${locale.general.no}</button>`,
+		'</div>'
+	].join("\n");
+	document.getElementById('modal-window').innerHTML = modalContent;
+	modalToggle("on");
 }
 
 // delete option on the edit page
@@ -2244,37 +2341,8 @@ function checkAllBox() {
 
 // return (and optionally append) the note DOM elements on a specified note
 function fillNoteText(resultAction, thisId, thisNote) {
-	let isCut = false;
-	let cutPos = null;
-	let cutStr;
-	if (thisNote.length > truncateNote) {
-		let nextSpace = thisNote.indexOf(" ", truncateNote);
-		let nextLb = thisNote.indexOf("\n", truncateNote);
-		if (nextSpace != -1) {
-			if (nextLb != -1) {
-				cutPos = Math.min(nextSpace, nextLb);
-			} else {
-				cutPos = nextSpace;
-			}
-		} else if (nextLb != -1) {
-			cutPos = nextLb;
-		}
-		if ((cutPos != null) && ((cutPos/thisNote.length) < 0.90)) {
-			cutStr = `... <a href="#" class="nolink read-more" title="${locale.notepad.expand}">${locale.notepad.expand.toLowerCase()}</a>`;
-			isCut = true;
-		}
-	}
-	let noteFull = escapeHtml(thisNote);
-	let noteCut;
-	if (isCut == true) {
-		noteCut = escapeHtml(thisNote.substr(0, cutPos)) + cutStr;
-	} else {
-		noteCut = noteFull;
-	}
-	let noteContent = [
-		`<span class="note-short">${noteCut}</span>`,
-		`<span class="note-full">${noteFull}</span>`
-	].join("\n");
+	// one copy of the text; CSS folds long notes at noteLines lines (see notesMeasure)
+	let noteContent = `<span class="note-full">${escapeHtml(thisNote)}</span>`;
 	if (resultAction== "append") { let _noteEl = document.querySelector(`${thisId} .note`); if (_noteEl) { _noteEl.innerHTML = ''; _noteEl.insertAdjacentHTML('beforeend', noteContent); } }
 	return noteContent;
 }
@@ -2305,6 +2373,7 @@ function rowBuilder(thisLocalId, thisRemoteId, thisColor, thisChecked, thisNote)
 		'	</div>',
 		'	<div class="col-4">',
 		`		<div class="note break-word">${noteContent}</div>`,
+		`		<button type="button" class="note-more" aria-expanded="false"><span class="note-more-label">${locale.notepad.note_more} ▾</span><span class="note-less-label">${locale.notepad.note_less} ▴</span></button>`,
 		'	</div>',
 		... clipboardAccess ? [`	<button class="copy-button" aria-label="${locale.notepad.note_copy}" title="${locale.notepad.note_copy}"><i class="fa fa-copy"></i></button>`] : [],
 		'</div>'
@@ -2312,10 +2381,98 @@ function rowBuilder(thisLocalId, thisRemoteId, thisColor, thisChecked, thisNote)
 	return thisRow;
 }
 
-// fully display a truncated note
-function readMore(domID) {
-	document.querySelector(`${domID} .note-short`).classList.add('hidden');
-	document.querySelector(`${domID} .note-full`).classList.add('display');
+// Which notes run past noteLines lines? Marks them .note-long (shows the More link and the fade). Runs whenever the
+// notepad's content or the window size changes. All reads happen before any writes, so it lays out the page once.
+let _notesMeasureQueued = false;
+function notesMeasureSoon() {
+	if (_notesMeasureQueued) return;
+	_notesMeasureQueued = true;
+	requestAnimationFrame(function() { _notesMeasureQueued = false; notesMeasure(); });
+}
+function notesMeasure() {
+	let notes = Array.from(document.querySelectorAll('#notepad-body .note')).filter(function(n) {
+		let span = n.querySelector('.note-full');
+		return span && !_anims.has(span);// leave a note that is mid-animation alone
+	});
+	let open = notes.filter(function(n) { return n.classList.contains('note-open'); });
+	open.forEach(function(n) { n.classList.remove('note-open'); });// measure every note folded
+	let long = notes.map(function(n) { let span = n.querySelector('.note-full'); return span.scrollHeight > span.clientHeight + 1; });
+	open.forEach(function(n) { n.classList.add('note-open'); });
+	notes.forEach(function(n, i) {
+		n.classList.toggle('note-long', long[i]);
+		if (!long[i]) n.classList.remove('note-open');
+		let btn = n.parentElement.querySelector('.note-more');
+		if (btn) btn.setAttribute('aria-expanded', n.classList.contains('note-open'));
+	});
+	expandAllButtonUpdate();
+}
+
+// open or fold one long note
+function noteToggle(domID) {
+	let _note = document.querySelector(`${domID} .note`);
+	let _span = _note.querySelector('.note-full');
+	let opening = !_note.classList.contains('note-open');
+	let h0 = _span.getBoundingClientRect().height;
+	_note.classList.toggle('note-open', opening);
+	let h1 = _span.getBoundingClientRect().height;
+	_note.classList.add('note-open');// stay open while folding, so the text isn't cut before the box shrinks
+	document.querySelector(`${domID} .note-more`).setAttribute('aria-expanded', opening);
+	anim(_span, [{ height: `${h0}px`, overflow: 'hidden' }, { height: `${h1}px`, overflow: 'hidden' }], { duration: 200, easing: 'ease-out', onDone: function() {
+		_note.classList.toggle('note-open', opening);
+		if (!opening) {// folding from the bottom of a long note: bring its top back into view
+			let top = document.querySelector(domID).getBoundingClientRect().top;
+			let headerH = document.getElementById('header').offsetHeight;
+			if (top < headerH) window.scrollBy(0, top - headerH - 10);
+		}
+		expandAllButtonUpdate();
+	} });
+}
+
+// open or fold every long note, keeping the note at the top of the screen where it is
+function notesExpandAll() {
+	let notes = Array.from(document.querySelectorAll('#notepad-body .note.note-long'));
+	if (!notes.length) return;
+	let opening = notes.some(function(n) { return !n.classList.contains('note-open'); });
+	let headerH = document.getElementById('header').offsetHeight;
+	let rows = Array.from(document.querySelectorAll('#notepad-body .note-row'));
+	// the row cut by the header (partly scrolled past), and the first row that starts on screen
+	let cut = rows.find(function(r) { let b = r.getBoundingClientRect(); return (b.top < headerH) && (b.bottom > headerH); });
+	let anchor = rows.find(function(r) { return r.getBoundingClientRect().top >= headerH; });
+	// folding a note they were reading mid-way (it fills at least a third of the screen, not just a sliver under the
+	// header): keep that note in view, showing its top
+	let reading = (!opening) && cut && cut.querySelector('.note.note-open') && ((cut.getBoundingClientRect().bottom - headerH) >= (window.innerHeight - headerH) / 3);
+	if (reading || !anchor) anchor = cut;
+	let before = anchor ? anchor.getBoundingClientRect().top : 0;
+	notes.forEach(function(n) {
+		animStop(n.querySelector('.note-full'));
+		n.classList.toggle('note-open', opening);
+		let btn = n.parentElement.querySelector('.note-more');
+		if (btn) btn.setAttribute('aria-expanded', opening);
+	});
+	if (anchor) {
+		let after = anchor.getBoundingClientRect().top;
+		if (reading) window.scrollBy(0, after - headerH - 10);// its top, just under the header
+		else window.scrollBy(0, after - before);// notes above it grew or shrank off-screen: put it back where it was
+	}
+	expandAllButtonUpdate();
+}
+
+// the Expand all / Collapse all buttons (top row and floating copy): greyed out without long notes, and say what they will do
+function expandAllButtonUpdate() {
+	let notes = Array.from(document.querySelectorAll('#notepad-body .note.note-long'));
+	let opening = (notes.length == 0) || notes.some(function(n) { return !n.classList.contains('note-open'); });
+	let label = opening ? locale.notepad.expand_all : locale.notepad.collapse_all;
+	['expand-all-button', 'sticky-expand-all'].forEach(function(id) {
+		let _btn = document.getElementById(id);
+		if (!_btn) return;
+		_btn.classList.toggle('disabled', notes.length == 0);
+		let _icon = _btn.querySelector('.fa-expand, .fa-collapse');
+		if (_icon) { _icon.classList.toggle('fa-expand', opening); _icon.classList.toggle('fa-collapse', !opening); }
+		_btn.setAttribute('aria-label', label);
+		_btn.setAttribute('title', label);
+		let _label = _btn.querySelector('.expand-all-label');
+		if (_label) _label.textContent = ` ${label}`;
+	});
 }
 
 // Linkify URLs in notes
@@ -2334,7 +2491,7 @@ function userControl(directive) {
 	switch (directive) {
 		case "lock":
 		case "open":
-			animToggle(document.getElementById('user-lock'), 'display', directive == "lock", { opacity: 0 }, { opacity: 0.5 }, { duration: 500, easing: 'ease-in-out' });
+			animToggle(document.getElementById('loading-overlay'), 'display', directive == "lock", { opacity: 0 }, { opacity: 0.5 }, { duration: 500, easing: 'ease-in-out' });
 			break;
 	}
 }
@@ -2496,8 +2653,9 @@ function stickyExpandToggle() {
 		anim('#sticky-toggle .fa-ellipsis-v', [{ transform: 'rotate(0deg)' }, { transform: 'rotate(90deg)' }], { duration: speed, easing: ease.inOutSine, keep: true });
 		_sbe.classList.add('display');
 		anim('#sticky-top', grow, { duration: speed, easing: ease.inOutSine, keep: true });
-		anim('#sticky-sort', grow, { duration: speed, delay: 100, easing: ease.inOutSine, keep: true });
-		anim('#sticky-refresh', grow, { duration: speed, delay: 200, easing: ease.inOutSine, keep: true });
+		anim('#sticky-expand-all', grow, { duration: speed, delay: 100, easing: ease.inOutSine, keep: true });
+		anim('#sticky-sort', grow, { duration: speed, delay: 200, easing: ease.inOutSine, keep: true });
+		anim('#sticky-refresh', grow, { duration: speed, delay: 300, easing: ease.inOutSine, keep: true });
 	} else {
 		anim('#sticky-toggle .fa-ellipsis-v', [{ transform: 'rotate(90deg)' }, { transform: 'rotate(0deg)' }], { duration: speed, easing: ease.inOutSine, keep: true });
 		anim('#sticky-buttons-expand button', [grow[1], grow[0]], { duration: speed, easing: ease.inOutSine, keep: true, onDone: function() {
@@ -2587,6 +2745,12 @@ function settingsModal() {
 		'	<div class="spacer10"></div>',
 		`	<select id="settings-language-select" class="settings-select" onchange="settingsChangeLanguage(this.value);">${langOptions}</select>`,
 		'	<div class="spacer20"></div>',
+		... isInWebApp ? [
+			`	<span class="settings-section-label">${locale.notepad.home}</span>`,
+			'	<div class="spacer10"></div>',
+			`	<button type="button" id="settings-recent-toggle" class="settings-toggle" role="switch" aria-checked="${showRecent}" onclick="settingsToggleRecent();"><i class="fa ${showRecent ? 'fa-toggle-right' : 'fa-toggle-left'}"></i><span>${locale.modal.settings.show_recent}</span></button>`,
+			'	<div class="spacer20"></div>'
+		] : [],
 		`	<span class="settings-section-label">${locale.modal.settings.data}</span>`,
 		'	<div class="spacer10"></div>',
 		`	<p class="smaller">${locale.modal.settings.data_detail}</p>`,
@@ -2606,6 +2770,16 @@ function settingsSetTheme(id) {
 	currentTheme = id;
 	localStorage.setItem('_theme', String(currentTheme));
 	document.body.setAttribute('data-theme', currentTheme);
+}
+
+// turn the home page's recent notepads list on or off, without reload
+function settingsToggleRecent() {
+	showRecent = !showRecent;
+	localStorage.setItem('_recentNotepads', showRecent ? '1' : '0');
+	let _btn = document.getElementById('settings-recent-toggle');
+	_btn.setAttribute('aria-checked', showRecent);
+	_btn.querySelector('.fa').className = `fa ${showRecent ? 'fa-toggle-right' : 'fa-toggle-left'}`;
+	buildRecentNotepads();
 }
 
 // change language: store preference and reload
@@ -2696,25 +2870,14 @@ document.addEventListener('DOMContentLoaded', function() { _appReadyPromise.then
 	if (isInWebApp) {
 		let _rnBtn = document.getElementById('recent-notepads-button');
 		let _rn = document.getElementById('recent-notepads');
-		let _rnTouchStatus;
-		_rnBtn.addEventListener('touchstart', function() {
-			_rnTouchStatus = 'touchstart';
+		// click only: a tap on iOS fires touchend and then click, and handling both toggled the list twice per tap
+		_rnBtn.addEventListener('click', function() {
+			let opening = _rnBtn.classList.toggle('active');
+			anim(_rn, [
+				{ maxHeight: getComputedStyle(_rn).maxHeight },
+				{ maxHeight: opening ? `${_rn.scrollHeight}px` : '0px' }
+			], { duration: 200, easing: 'ease-out', keep: true });
 		});
-		_rnBtn.addEventListener('touchmove', function() {
-			_rnTouchStatus = 'touchmove';
-		});
-		function _rnToggle(event) {
-			if ((event.type == 'click') || ((event.type == 'touchend') && (_rnTouchStatus == 'touchstart'))) {
-				let opening = this.classList.toggle('active');
-				anim(_rn, [
-					{ maxHeight: getComputedStyle(_rn).maxHeight },
-					{ maxHeight: opening ? `${_rn.scrollHeight}px` : '0px' }
-				], { duration: 200, easing: 'ease-out', keep: true });
-			}
-			if (event.type == 'touchend') _rnTouchStatus = void 0;
-		}
-		_rnBtn.addEventListener('click', _rnToggle);
-		_rnBtn.addEventListener('touchend', _rnToggle);
 	}
 	// IndexedDB snapshot includes scroll position. Keep that updated on scroll.
 	window.addEventListener('scroll', debounce(function() { idbSnapshotUpdate("pos"); }, 500));
@@ -2745,6 +2908,9 @@ document.addEventListener('DOMContentLoaded', function() { _appReadyPromise.then
 		`		<button id="sticky-sort" type="button" class="button transparent" aria-label="${locale.notepad.sort}" title="${locale.notepad.sort}" onclick="sortModal();">`,
 		'			<span class="fa-stack"><i class="fa fa-circle fa-stack-2x"></i><i class="fa fa-sort fa-stack-1x fa-inverse"></i></span>',
 		'		</button>',
+		`		<button id="sticky-expand-all" type="button" class="button transparent" aria-label="${locale.notepad.expand_all}" title="${locale.notepad.expand_all}" onclick="notesExpandAll();">`,
+		'			<span class="fa-stack"><i class="fa fa-circle fa-stack-2x"></i><i class="fa fa-expand fa-stack-1x fa-inverse"></i></span>',
+		'		</button>',
 		`		<button id="sticky-top" type="button" class="button transparent" aria-label="${locale.notepad.go_to_top}" title="${locale.notepad.go_to_top}">`,
 		'			<span class="fa-stack"><i class="fa fa-circle fa-stack-2x"></i><i class="fa fa-arrow-up fa-stack-1x fa-inverse"></i></span>',
 		'		</button>',
@@ -2758,10 +2924,15 @@ document.addEventListener('DOMContentLoaded', function() { _appReadyPromise.then
 		'</button>'
 	].join("\n");
 	document.getElementById('sticky-buttons').innerHTML = stickyButtonContent;
+	expandAllButtonUpdate();
 	document.getElementById('sticky-top').addEventListener('click', function() {
 		window.scrollTo({top: 0, behavior: 'smooth'});
 		return false;
 	});
+	// re-measure long notes whenever the notepad's content or the window width changes
+	new MutationObserver(notesMeasureSoon).observe(document.getElementById('notepad'), { childList: true, subtree: true, characterData: true });
+	window.addEventListener('resize', debounce(notesMeasureSoon, 150));
+	if (document.fonts && document.fonts.ready) document.fonts.ready.then(notesMeasureSoon);
 	// define the onclick actions for all the buttons on the notes
 	// these events are binded to document; they are not binded to any particular note and hence do not need to be called again
 	document.addEventListener('click', function(e) {
@@ -2771,10 +2942,14 @@ document.addEventListener('DOMContentLoaded', function() { _appReadyPromise.then
 		if (e.target.closest('.move-up-button')) { moveUp(`#${_row.id}`); return; }
 		if (e.target.closest('.move-down-button')) { moveDown(`#${_row.id}`); return; }
 		if (e.target.closest('.expand-button')) { toolsToggle(`#${_row.id}`); return; }
-		if (e.target.closest('.delete-button')) { deleteNote(`#${_row.id}`); return; }
+		if (e.target.closest('.delete-button')) {
+			// row buttons (desktop layout) sit one click from deleting, so they confirm; the mobile tools menu is already a second tap
+			if (e.target.closest('.col-2')) deleteNoteModal(`#${_row.id}`); else deleteNote(`#${_row.id}`);
+			return;
+		}
 		if (e.target.closest('.edit-button')) { buildEdit(`#${_row.id}`); return; }
 		if (e.target.closest('.checkbox')) { checkBox(`#${_row.id}`); return; }
-		if (e.target.closest('.read-more')) { readMore(`#${_row.id}`); return; }
+		if (e.target.closest('.note-more')) { noteToggle(`#${_row.id}`); return; }
 	});
 	// handle all color-selector button clicks (note-row, edit screen, change-all)
 	document.addEventListener('click', function(e) {
@@ -2833,6 +3008,7 @@ document.addEventListener('DOMContentLoaded', function() { _appReadyPromise.then
 		});
 		document.addEventListener('touchstart', function(e) {
 			if (!e.target.closest('#notepad-table .col-4')) return;
+			if (e.target.closest('.note-more')) return;// the More/Less link is a tap, not a long-press to copy
 			touchStatus = 'touchstart';
 			touchTime = getUnixTimestampMS();
 			touchCoorStart = e.targetTouches[0].clientY;
@@ -2840,7 +3016,7 @@ document.addEventListener('DOMContentLoaded', function() { _appReadyPromise.then
 			let _noteEl = document.querySelector(`${touchId} .col-4 .note`);
 			if (_noteEl) _noteEl.classList.add('disable-select');
 			noteCopyAnimation(touchId, "start");
-		});
+		}, { passive: true });// never blocks scrolling, so let the browser scroll without waiting on it
 		document.addEventListener('touchmove', function(e) {
 			if (!e.target.closest('#notepad-table .col-4')) return;
 			touchCoorMove = e.targetTouches[0].clientY;
@@ -2848,7 +3024,7 @@ document.addEventListener('DOMContentLoaded', function() { _appReadyPromise.then
 				touchStatus = 'touchmove';
 				noteCopyAnimation(touchId, "end");
 			}
-		});
+		}, { passive: true });
 		document.addEventListener('touchend', function(e) {
 			if (!e.target.closest('#notepad-table .col-4')) return;
 			if (!touchId) return;
@@ -2874,7 +3050,15 @@ document.addEventListener('DOMContentLoaded', function() { _appReadyPromise.then
 			let _noteEl2 = document.querySelector(`${touchId} .col-4 .note`);
 			if (_noteEl2) _noteEl2.classList.remove('disable-select');
 			touchStatus = touchTime = touchCoorStart = touchCoorMove = touchId = void 0;
-		});
+		}, { passive: true });
+		// the browser or OS took the touch away (link preview, system gesture, call): touchend won't come, so clean up without copying
+		document.addEventListener('touchcancel', function() {
+			if (!touchId) return;
+			noteCopyAnimation(touchId, "end");
+			let _noteEl3 = document.querySelector(`${touchId} .col-4 .note`);
+			if (_noteEl3) _noteEl3.classList.remove('disable-select');
+			touchStatus = touchTime = touchCoorStart = touchCoorMove = touchId = void 0;
+		}, { passive: true });
 	}
 	// listen for browser back and forward buttons
 	window.addEventListener('popstate', function(event) {
@@ -2883,6 +3067,11 @@ document.addEventListener('DOMContentLoaded', function() { _appReadyPromise.then
 		if (state) {
 			switch (state.loc) {
 				case "notepad":
+					if (typeof catalog[state.npidLocal] === 'undefined') {// removed from this device since (e.g. from the recent list): don't reopen it
+						notepadIdLocal = void 0;
+						if (document.getElementById('home').classList.contains('active-loc')) updateState("home", "replace"); else buildHome("jump");
+						break;
+					}
 					notepadIdLocal = state.npidLocal;
 					buildNotepad("jump");
 					break;

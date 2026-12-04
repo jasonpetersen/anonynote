@@ -7,7 +7,8 @@
 	"themes": {
 		"light": "浅色",
 		"dark": "深色",
-		"desert_sunset": "沙漠日落"
+		"desert_sunset": "沙漠日落",
+		"high_contrast": "高对比度"
 	},
 	"header": {
 		"menu": "菜单",
@@ -21,7 +22,8 @@
 		"input_label": "输入新的或已有的<br class='visible-sm'/>记事本名称",
 		"info": "区分大小写，支持任意字符，最多16个字符",
 		"recent": "最近的记事本",
-		"recent_label": "或选择最近打开的记事本"
+		"recent_label": "或选择最近打开的记事本",
+		"recent_remove": "从列表中移除"
 	},
 	"about": {
 		"title": "关于",
@@ -56,7 +58,10 @@
 		"desc_char": "字符",
 		"empty_msg": "暂无笔记",
 		"empty_tip": "提示：重新输入记事本名称或将本页加入书签，下次轻松返回",
-		"expand": "阅读更多",
+		"note_more": "展开",
+		"note_less": "收起",
+		"expand_all": "全部展开",
+		"collapse_all": "全部收起",
 		"moveup": "上移",
 		"movedown": "下移",
 		"options": "选项",
@@ -90,6 +95,13 @@
 	},
 	"modal": {
 		"delete_all": "确定要删除此记事本中的所有笔记吗？",
+		"delete_note": "确定要删除这条笔记吗？",
+		"recent_remove": {
+			"question": "要从此设备移除“{name}”吗？",
+			"detail": "记事本本身不会被删除。输入它的名称即可再次打开。",
+			"unsynced": "它有尚未到达服务器的最近更改，这些更改将会丢失。",
+			"unsaved": "它从未保存到服务器，因此这将永久删除它。"
+		},
 		"api": {
 			"prompt": "JSON API",
 			"prompt_detail": "通过以下 URL 以编程方式访问此记事本的数据"
@@ -102,8 +114,9 @@
 			"appearance": "外观",
 			"language": "语言",
 			"data": "数据",
-			"data_detail": "如需排查问题或清除设备上的笔记数据，可清空本地数据库。此操作将删除离线模式中创建的所有未同步笔记。",
-			"purge_idb": "清空本地数据库"
+			"data_detail": "要从此设备移除你的记事本和笔记，请点击下面的按钮。已同步的内容会安全保存在服务器上：按名称打开记事本即可恢复。尚未同步的更改将会丢失。",
+			"purge_idb": "清除本地数据",
+			"show_recent": "显示最近的记事本"
 		},
 		"sync": {
 			"renamed": {

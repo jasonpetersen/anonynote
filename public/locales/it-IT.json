@@ -7,7 +7,8 @@
 	"themes": {
 		"light": "Chiaro",
 		"dark": "Scuro",
-		"desert_sunset": "Tramonto nel deserto"
+		"desert_sunset": "Tramonto nel deserto",
+		"high_contrast": "Contrasto elevato"
 	},
 	"header": {
 		"menu": "Menu",
@@ -21,7 +22,8 @@
 		"input_label": "Inserisci un nome di taccuino <br class='visible-sm'/>nuovo o esistente",
 		"info": "Distingue maiuscole/minuscole, qualsiasi carattere accettato, max 16",
 		"recent": "Taccuini recenti",
-		"recent_label": "Oppure seleziona un taccuino aperto di recente"
+		"recent_label": "Oppure seleziona un taccuino aperto di recente",
+		"recent_remove": "Rimuovi dall'elenco"
 	},
 	"about": {
 		"title": "Informazioni",
@@ -56,7 +58,10 @@
 		"desc_char": "caratteri",
 		"empty_msg": "Non ci sono note",
 		"empty_tip": "Suggerimento: torna qui digitando di nuovo il nome del taccuino o aggiungendo questa pagina ai preferiti",
-		"expand": "Leggi tutto",
+		"note_more": "Altro",
+		"note_less": "Meno",
+		"expand_all": "Espandi tutto",
+		"collapse_all": "Comprimi tutto",
 		"moveup": "Sposta su",
 		"movedown": "Sposta giù",
 		"options": "Opzioni",
@@ -90,6 +95,13 @@
 	},
 	"modal": {
 		"delete_all": "Sei sicuro di voler eliminare tutte le note da questo taccuino?",
+		"delete_note": "Sei sicuro di voler eliminare questa nota?",
+		"recent_remove": {
+			"question": "Rimuovere «{name}» da questo dispositivo?",
+			"detail": "Il taccuino in sé non viene eliminato. Puoi riaprirlo digitando il suo nome.",
+			"unsynced": "Contiene modifiche recenti che non hanno raggiunto il server, che andranno perse.",
+			"unsaved": "Non è mai stato salvato sul server, quindi così viene eliminato definitivamente."
+		},
 		"api": {
 			"prompt": "API JSON",
 			"prompt_detail": "Accedi ai dati di questo taccuino in modo programmatico all'URL seguente"
@@ -102,8 +114,9 @@
 			"appearance": "Aspetto",
 			"language": "Lingua",
 			"data": "Dati",
-			"data_detail": "Per risolvere eventuali problemi o per cancellare i dati delle note dal dispositivo locale, potresti voler svuotare il database IndexedDB. In questo modo verranno eliminate tutte le note non sincronizzate create in modalità offline.",
-			"purge_idb": "Svuota database locale"
+			"data_detail": "Per rimuovere i tuoi taccuini e le tue note da questo dispositivo, fai clic sul pulsante qui sotto. Tutto ciò che è già sincronizzato resta al sicuro sul server: apri un taccuino con il suo nome per recuperarlo. Le modifiche non ancora sincronizzate andranno perse.",
+			"purge_idb": "Cancella dati locali",
+			"show_recent": "Mostra taccuini recenti"
 		},
 		"sync": {
 			"renamed": {

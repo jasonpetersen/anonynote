@@ -6,7 +6,7 @@
             this.func = func;
             if(typeof capture !== "boolean"){
                 capture = capture || {};
-                capture.passive = false;
+                if (capture.passive === undefined) capture.passive = false;// respect a listener that states its own passive setting
             }
             this.func(type, fn, capture);
         };
