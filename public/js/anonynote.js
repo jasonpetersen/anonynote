@@ -1371,8 +1371,12 @@ function buildNotepad(arg, scrPos, elem) {
 
 function buildNotepadRender(arg, scrPos, elem, hasNotes, allNotes) {
 	statusIndicator("success");
-	let previousScroll;
-	if (arg == "refresh") previousScroll = window.scrollY;
+	let previousScroll, keepOpen;
+	if (arg == "refresh") {
+		previousScroll = window.scrollY;
+		// a refresh redraws every row: remember which notes were expanded (local IDs survive it) and reopen them below
+		keepOpen = new Set(Array.from(document.querySelectorAll('#notepad-body .note.note-open')).map(function(n) { return n.closest('.note-row').getAttribute('data-local-id'); }));
+	}
 	let _npEl = document.getElementById('notepad');
 	if (_npEl.innerHTML.trim() !== '') {
 		_ppClearAll();// close and clear all palette picker state
@@ -1450,6 +1454,9 @@ function buildNotepadRender(arg, scrPos, elem, hasNotes, allNotes) {
 		notepadRoot("create");
 		// populate notes
 		document.getElementById('notepad-body').insertAdjacentHTML('beforeend', allNotes);
+		// reopen notes that were expanded before a refresh, before the scroll position is restored (notesMeasure folds any
+		// that are no longer long)
+		if (keepOpen && keepOpen.size) document.querySelectorAll('#notepad-body .note-row').forEach(function(r) { if (keepOpen.has(r.getAttribute('data-local-id'))) r.querySelector('.note').classList.add('note-open'); });
 		// toggle the state of the Check All button
 		setCheckAllState();
 		// Linkify these notes
@@ -2390,14 +2397,32 @@ function notesMeasureSoon() {
 	requestAnimationFrame(function() { _notesMeasureQueued = false; notesMeasure(); });
 }
 function notesMeasure() {
+	// only while the notepad is on screen: a hidden notepad (behind the edit page, or still sliding in) measures every note
+	// as zero lines and would fold the open ones; the ResizeObserver on #notepad measures again once it shows
+	let _body = document.getElementById('notepad-body');
+	if (!_body) { expandAllButtonUpdate(); return; }// no notes at all (empty notepad, or after Delete all): nothing to expand
+	if (_body.getClientRects().length == 0) return;
 	let notes = Array.from(document.querySelectorAll('#notepad-body .note')).filter(function(n) {
 		let span = n.querySelector('.note-full');
 		return span && !_anims.has(span);// leave a note that is mid-animation alone
 	});
-	let open = notes.filter(function(n) { return n.classList.contains('note-open'); });
-	open.forEach(function(n) { n.classList.remove('note-open'); });// measure every note folded
-	let long = notes.map(function(n) { let span = n.querySelector('.note-full'); return span.scrollHeight > span.clientHeight + 1; });
-	open.forEach(function(n) { n.classList.add('note-open'); });
+	// Never change the page's layout while measuring: folding an open note, even for an instant, makes the page shorter,
+	// and iOS WebKit then pulls the scroll position up (at the bottom of the page this looped into a bouncing "wall").
+	// Folded notes are measured as they are; an open note is measured with a hidden, folded copy of its text, positioned
+	// out of the page flow inside its own row.
+	let probes = notes.map(function(n) {
+		if (!n.classList.contains('note-open')) return null;
+		let span = n.querySelector('.note-full');
+		let probe = span.cloneNode(true);
+		probe.removeAttribute('id');
+		probe.setAttribute('aria-hidden', 'true');
+		probe.classList.add('note-probe');
+		probe.style.cssText = `position: absolute; visibility: hidden; pointer-events: none; left: 0; top: 0; width: ${span.getBoundingClientRect().width}px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: ${noteLines}; line-clamp: ${noteLines}; overflow: hidden;`;
+		n.appendChild(probe);
+		return probe;
+	});
+	let long = notes.map(function(n, i) { let el = probes[i] || n.querySelector('.note-full'); return el.scrollHeight > el.clientHeight + 1; });
+	probes.forEach(function(p) { if (p) p.remove(); });
 	notes.forEach(function(n, i) {
 		n.classList.toggle('note-long', long[i]);
 		if (!long[i]) n.classList.remove('note-open');
@@ -2471,7 +2496,7 @@ function expandAllButtonUpdate() {
 		_btn.setAttribute('aria-label', label);
 		_btn.setAttribute('title', label);
 		let _label = _btn.querySelector('.expand-all-label');
-		if (_label) _label.textContent = ` ${label}`;
+		if (_label && (_label.textContent !== ` ${label}`)) _label.textContent = ` ${label}`;// writing it unchanged still counts as a change, which re-triggers notesMeasure every frame
 	});
 }
 
@@ -2930,8 +2955,19 @@ document.addEventListener('DOMContentLoaded', function() { _appReadyPromise.then
 		return false;
 	});
 	// re-measure long notes whenever the notepad's content or the window width changes
-	new MutationObserver(notesMeasureSoon).observe(document.getElementById('notepad'), { childList: true, subtree: true, characterData: true });
-	window.addEventListener('resize', debounce(notesMeasureSoon, 150));
+	// (adding and removing notesMeasure's own hidden copies is not a change worth measuring again)
+	let _onlyProbes = function(r) { return (r.type === 'childList') && Array.from(r.addedNodes).concat(Array.from(r.removedNodes)).every(function(nd) { return nd.classList && nd.classList.contains('note-probe'); }); };
+	new MutationObserver(function(records) { if (!records.every(_onlyProbes)) notesMeasureSoon(); }).observe(document.getElementById('notepad'), { childList: true, subtree: true, characterData: true });
+	// measure again whenever the notepad's width changes, which includes it appearing (hidden it is 0 wide: opening a
+	// notepad, coming back from the edit page). Width only: folding doesn't depend on height, and iOS Safari changes the
+	// height as its toolbars hide and show while scrolling.
+	let _notesMeasureWidth = 0;
+	new ResizeObserver(function(entries) {
+		let w = Math.round(entries[entries.length - 1].contentRect.width);
+		if (w === _notesMeasureWidth) return;
+		_notesMeasureWidth = w;
+		if (w > 0) notesMeasureSoon();
+	}).observe(document.getElementById('notepad'));
 	if (document.fonts && document.fonts.ready) document.fonts.ready.then(notesMeasureSoon);
 	// define the onclick actions for all the buttons on the notes
 	// these events are binded to document; they are not binded to any particular note and hence do not need to be called again

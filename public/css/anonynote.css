@@ -1317,6 +1317,17 @@ body[data-web-app="1"] #recent-notepads-wrapper {
 	overflow-anchor: none;
 }
 
+/* a row's controls (arrows, tools, checkbox, copy button) aren't content: drag-selecting across notes to copy them picks
+   up only the note text, not the spaces between the buttons */
+#notepad-table .note-row .col-1,
+#notepad-table .note-row .col-2,
+#notepad-table .note-row .col-3,
+#notepad-table .note-row .note-tool-btns,
+#notepad-table .note-row .copy-button {
+	-webkit-user-select: none;
+	user-select: none;
+}
+
 /* long notes fold at 5 lines (noteLines in anonynote.js) on every screen; notesMeasure() marks them .note-long */
 #notepad-table .col-4 .note .note-full {
 	display: -webkit-box;
@@ -1351,6 +1362,8 @@ body[data-web-app="1"] #recent-notepads-wrapper {
 	font-size: 0.95em;
 	font-weight: 700;
 	white-space: nowrap;
+	-webkit-user-select: none;/* drag-selecting a note to copy it skips the link */
+	user-select: none;
 	width: auto;
 	height: auto;/* the general row-button rule fixes buttons at 40 by 40px */
 	cursor: pointer;
@@ -2389,4 +2402,10 @@ body[data-theme="3"] #color-selector-wrapper #edit-color-selector {
 
 .no-touchevents body[data-theme="3"] #color-selector-wrapper #edit-color-selector:hover {
 	background-color: #cccccc;
+}
+
+/* the settings dropdowns: a white border, not the inset shadow above, which iOS Safari doesn't draw on native selects */
+body[data-theme="3"] .settings-select {
+	border-color: #ffffff;
+	box-shadow: none;
 }
