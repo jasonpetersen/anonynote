@@ -5,6 +5,9 @@ Anonynote's release history, newest first. Versions from 5.0.15 onward are in th
 ## Version 7
 The server side was rewritten for a move from traditional hosting to Cloudflare: PHP was replaced with JavaScript running on Cloudflare Workers, and MySQL with SQLite (Cloudflare D1). Syncing between device and server was rebuilt so that no change is lost.
 
+### 7.1.3 (2026-12-04)
+- High Contrast: the edit page's note box has a solid white border as its outermost edge, with no note color showing outside it.
+
 ### 7.1.2 (2026-12-04)
 - Fixed: on iPhone, with a long note expanded, scrolling to the bottom of a notepad hit an invisible wall that bounced. The app was re-measuring note lengths every frame (a feedback loop), and each measurement briefly folded expanded notes, which iOS answers by pulling the scroll position up. Measuring now runs only when notes change or the notepad's width changes, and never changes the page's layout.
 - Expanded notes stay expanded after saving on the edit page and after Refresh (going Home and back still opens the notepad fresh, all folded).
