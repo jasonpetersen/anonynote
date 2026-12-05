@@ -5,6 +5,13 @@ Anonynote's release history, newest first. Versions from 5.0.15 onward are in th
 ## Version 7
 The server side was rewritten for a move from traditional hosting to Cloudflare: PHP was replaced with JavaScript running on Cloudflare Workers, and MySQL with SQLite (Cloudflare D1). Syncing between device and server was rebuilt so that no change is lost.
 
+### 7.1.2 (2026-12-04)
+- Fixed: on iPhone, with a long note expanded, scrolling to the bottom of a notepad hit an invisible wall that bounced. The app was re-measuring note lengths every frame (a feedback loop), and each measurement briefly folded expanded notes, which iOS answers by pulling the scroll position up. Measuring now runs only when notes change or the notepad's width changes, and never changes the page's layout.
+- Expanded notes stay expanded after saving on the edit page and after Refresh (going Home and back still opens the notepad fresh, all folded).
+- The Expand all / Collapse all button is correctly greyed out on a notepad with no notes and after Delete all.
+- Selecting notes with the mouse to copy them picks up only the note text: no More/Less link, and no lines of spaces from the row's buttons.
+- High Contrast: the Settings dropdowns have a white border on iPhone too (iOS Safari doesn't draw the inner shadow used elsewhere).
+
 ### 7.1.1 (2026-12-03)
 - Fixed: on phones, a long note's More/Less link stayed visible (and tappable) while the note's ⋯ menu was open; it now hides with the note text.
 
