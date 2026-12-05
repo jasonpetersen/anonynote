@@ -2409,3 +2409,11 @@ body[data-theme="3"] .settings-select {
 	border-color: #ffffff;
 	box-shadow: none;
 }
+
+/* the edit page's note box: a solid white border as its outermost edge (its usual border is see-through, which let the
+   note color show outside the inset white edge) */
+body[data-theme="3"] #note-text {
+	border: 2px solid #ffffff;
+	box-shadow: none;
+	background-clip: padding-box;
+}
