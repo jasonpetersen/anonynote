@@ -56,7 +56,8 @@ contain everyone's notes: never commit them.)
 
 ## 3. Set the secrets
 
-The Worker needs the eight values listed in `.dev.vars.example`. Set each on Cloudflare:
+The Worker needs the nine values listed in `.dev.vars.example`. Set each on Cloudflare, from a Terminal window (the
+command prompts for the value, hidden; a non-interactive shell stores an empty value while still reporting success):
 
 ```sh
 npx wrangler secret put HASH_NP_SALT
@@ -67,6 +68,7 @@ npx wrangler secret put OAUTH_CLIENT_SECRET
 npx wrangler secret put OAUTH_REFRESH_TOKEN
 npx wrangler secret put MAIL_FROM
 npx wrangler secret put MAIL_TO
+npx wrangler secret put TURNSTILE_SECRET_KEY
 ```
 
 Each command prompts for the value. `HASH_NP_SALT` and `HASH_NP_ALPHABET` must be the same values the site has always
@@ -132,6 +134,11 @@ client and a long-lived refresh token:
    tokens and copy the **refresh token**.
 5. Set `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET`, `OAUTH_REFRESH_TOKEN`, `MAIL_FROM` and `MAIL_TO` as secrets (step 3).
 
+Bot protection is [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/): create a widget (Turnstile →
+Add widget manually; Managed mode; hostnames `anonynote.org` and the staging address), put its **site key** in
+`TURNSTILE_SITE_KEY` under `vars` in `wrangler.jsonc` (top level and `env.staging`), and set its **secret key** as the
+`TURNSTILE_SECRET_KEY` secret. Local development uses Cloudflare's published test keys automatically.
+
 ## Local development
 
 ```sh
@@ -160,3 +167,19 @@ SQLite file under `.wrangler/`; it starts empty. To fill it with real data, load
 Workers Logs is enabled in `wrangler.jsonc`: every request and log line is searchable in the Cloudflare dashboard
 (Workers & Pages → anonynote → Logs) for 3 days on the free plan. The Worker writes structured events through
 `src/lib/log.js` and never logs note text, notepad names or contact details.
+
+## Claude Code skill
+
+`.claude/skills/anonynote/` is the [Claude Code](https://claude.com/claude-code) skill used to work on and release the
+site: a pre-flight check (`scripts/preflight.sh`), the release procedure and working notes. It isn't part of the site
+and is never deployed. Claude Code loads it in sessions started in this folder; to have it everywhere, link it into
+your personal skills folder once per computer:
+
+```sh
+git clone https://github.com/jasonpetersen/anonynote.git ~/Documents/GitHub/anonynote
+mkdir -p ~/.claude/skills
+ln -s ~/Documents/GitHub/anonynote/.claude/skills/anonynote ~/.claude/skills/anonynote
+```
+
+Then ask Claude Code to work on Anonynote: the skill's pre-flight checks and sets up the rest (tools, sign-ins,
+`.dev.vars`, local database).
