@@ -14,6 +14,9 @@
     { "pattern": "anonynote.org/*", "zone_name": "anonynote.org" },
     { "pattern": "www.anonynote.org/*", "zone_name": "anonynote.org" }
   ],
+  // Public settings. TURNSTILE_SITE_KEY: the "Anonynote contact" Turnstile widget (hostnames anonynote.org and the
+  // staging address); its secret is TURNSTILE_SECRET_KEY. Local hosts use Cloudflare's test keys instead.
+  "vars": { "TURNSTILE_SITE_KEY": "0x4AAAAAAGxNMTgxR9Lpo02I" },
   // Static files are served straight from public/ (not counted as Worker requests); unmatched paths run the Worker.
   "assets": {
     "directory": "./public",
@@ -42,7 +45,7 @@
       "workers_dev": false,
       "routes": [],// environments inherit the top-level routes; staging must never claim anonynote.org
       "observability": { "enabled": true, "head_sampling_rate": 1 },
-      "vars": { "NOINDEX": "1" },
+      "vars": { "NOINDEX": "1", "TURNSTILE_SITE_KEY": "0x4AAAAAAGxNMTgxR9Lpo02I" },// vars aren't inherited
       "d1_databases": [
         {
           "binding": "DB",

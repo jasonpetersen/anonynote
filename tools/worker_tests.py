@@ -349,6 +349,50 @@ def structured_events_reach_the_log():
     assert "zz_wt_log" not in log, "a notepad name leaked into the log"
 
 
+# ---------------------------------------------------------------------------------------------------- contact (7.1.4)
+# None of these may reach Gmail: each is rejected before sending. Local pages use Turnstile's test keys.
+CONTACT = {"name": "zz_wt test", "email": "zz_wt@mail.anonynote.org", "message": "worker test", "website": ""}
+
+
+@test
+def contact_without_turnstile_token_is_rejected():
+    assert post("/api/send-contact", CONTACT) == {"result": "verify"}
+    assert post("/api/send-contact", {**CONTACT, "turnstile": ""}) == {"result": "verify"}
+    assert post("/api/send-contact", {**CONTACT, "turnstile": "x" * 3000}) == {"result": "verify"}
+
+
+@test
+def contact_rejects_reserved_domains_but_not_lookalikes():
+    for email in ("alex@example.com", "a@mail.example.org", "x@EXAMPLE.NET", "y@foo.test", "q@thing.invalid"):
+        assert post("/api/send-contact", {**CONTACT, "email": email}) == {"result": "invalid_email"}, email
+    # Look-alikes pass the address check and then stop at the missing Turnstile token, still before Gmail.
+    for email in ("ok@example-shop.com", "ok@notexample.com", "ok@testing.io"):
+        assert post("/api/send-contact", {**CONTACT, "email": email}) == {"result": "verify"}, email
+
+
+@test
+def contact_honeypot_and_missing_fields_still_work():
+    assert post("/api/send-contact", {**CONTACT, "website": "http://spam"}) == {"result": "success"}
+    assert post("/api/send-contact", {**CONTACT, "message": ""}) == {"result": "invalid"}
+
+
+@test
+def contact_page_has_the_test_site_key_locally():
+    with urllib.request.urlopen(WORKER + "/contact", timeout=30) as r:
+        html = r.read().decode("utf-8")
+    assert 'data-sitekey="1x00000000000000000000AA"' in html, "local page should use the Turnstile test site key"
+    assert "challenges.cloudflare.com/turnstile/v0/api.js" in html
+
+
+@test
+def contact_rejections_are_logged_without_details():
+    post("/api/send-contact", {**CONTACT, "email": "alex@example.com"})
+    time.sleep(1.5)
+    log = open("data/wrangler-dev-tests.log", encoding="utf-8").read()
+    assert "contact_rejected" in log and "reserved_email" in log, "rejection not logged"
+    assert "zz_wt test" not in log and "alex@example.com" not in log, "contact details leaked into the log"
+
+
 # ---------------------------------------------------------------------------------------------------- runner
 def cleanup():
     pads = f"SELECT id FROM notepads WHERE npname LIKE '{PREFIX}%'"

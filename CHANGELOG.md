@@ -5,6 +5,13 @@ Anonynote's release history, newest first. Versions from 5.0.15 onward are in th
 ## Version 7
 The server side was rewritten for a move from traditional hosting to Cloudflare: PHP was replaced with JavaScript running on Cloudflare Workers, and MySQL with SQLite (Cloudflare D1). Syncing between device and server was rebuilt so that no change is lost.
 
+### 7.1.4 (2026-12-15)
+- Contact form: a Cloudflare Turnstile check above the Send button. Most visitors pass without clicking; nothing is sent unless Cloudflare confirms the check on the server. Added after an automated browser on a weekly schedule kept submitting test messages that the hidden honeypot field couldn't catch, because it loads the page like a person.
+- Contact form: addresses at domains reserved for documentation and testing (`example.com`, `.org`, `.net`, and `.test`, `.invalid`, `.example`, `.localhost`) are rejected as invalid; look-alikes such as `example-shop.com` still work.
+- Contact form: if verification fails or expires, the page asks the visitor to complete it and press Send again, and resets the check after every attempt that didn't send.
+- Internal: rejected contact submissions are logged as `contact_rejected` with only a reason (honeypot, invalid, invalid_email, reserved_email, turnstile_missing, turnstile), never the visitor's details. New secret `TURNSTILE_SECRET_KEY`; the public site key is in `wrangler.jsonc`. Local development uses Cloudflare's published test keys.
+- Internal: `.dev.vars.example` notes that values are read literally (a JSON-escaped `\/` breaks the Gmail token). Worker tests cover the new contact checks without sending mail.
+
 ### 7.1.3 (2026-12-04)
 - High Contrast: the edit page's note box has a solid white border as its outermost edge, with no note color showing outside it.
 

@@ -50,6 +50,10 @@ export async function readJsonBody(request) {
 }
 
 // A JSON object's member, as PHP's $arr['key'] gives it (null when missing).
+// Local development hosts: plain http is allowed (as the .htaccess did; the iPhone tests use the Mac's LAN address), and
+// the contact form uses Cloudflare's Turnstile test keys.
+export const LOCAL_HOST = /^(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)$/;
+
 export function field(obj, key) {
 	if (obj === null || typeof obj !== "object" || Array.isArray(obj)) return null;
 	return Object.prototype.hasOwnProperty.call(obj, key) ? obj[key] : null;

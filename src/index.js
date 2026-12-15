@@ -1,7 +1,7 @@
 // Anonynote Worker: entry point and router.
 // Static files in public/ are served by Cloudflare before this Worker runs (headers from public/_headers). Everything
 // else lands here: the .htaccess redirects, the pages, /api/* (same URLs and JSON as the old api/*.php), and the 404 page.
-import { readJsonBody } from "./lib/common.js";
+import { LOCAL_HOST, readJsonBody } from "./lib/common.js";
 import { appPage, articlePage, notFoundPage, notepadJson, serviceWorker, sitemap } from "./pages/routes.js";
 import { buildNotepad, changeNotepadDesc, deleteAllNotes, findNotepadByHash, findNotepadByName, renameNotepad } from "./api/notepads.js";
 import { changeColor, changeColorAll, checkAllBox, checkBox, deleteNote, quickAdd, reorderEntry, saveNote } from "./api/notes.js";
@@ -52,9 +52,6 @@ function withSecurityHeaders(response, env) {
 function redirect(location) {
 	return new Response(null, { status: 301, headers: { Location: location } });
 }
-
-// Local development hosts keep plain http, as the .htaccess allowed (the iPhone tests use the Mac's LAN address).
-const LOCAL_HOST = /^(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)$/;
 
 // The .htaccess redirects, in its order. Returns a redirect Response, or null to carry on.
 function canonicalRedirect(url) {

@@ -2,6 +2,7 @@
 // the visitor's language strings, the request URL and the app version. Values are inserted raw, as the PHP echoed them;
 // they all come from our own locale files and config, never from the request (except the URL, which is escaped).
 import { APP_VERSION } from "../version.js";
+import { LOCAL_HOST } from "../lib/common.js";
 import headHtml from "./html/head.html";
 import topHtml from "./html/top.html";
 import bottomHtml from "./html/bottom.html";
@@ -18,6 +19,8 @@ import ptBR from "../../public/locales/pt-BR.json";
 import zhCN from "../../public/locales/zh-CN.json";
 
 const DEFAULT_LANG_CODE = "en-US";
+// Cloudflare's published Turnstile test site key (always passes, visible widget), for local development.
+const TURNSTILE_TEST_SITE_KEY = "1x00000000000000000000AA";
 // Same order as the PHP's glob() over locales/*.json (alphabetical by file name).
 const LOCALES = Object.fromEntries([elGR, enUS, esMX, hiIN, itIT, jaJP, ptBR, zhCN].map((l) => [l.core.lang_code, l]));
 export const AVAILABLE_LANGS = Object.fromEntries(Object.values(LOCALES).map((l) => [l.core.lang_code, l.core.lang]));
@@ -70,6 +73,7 @@ export function renderPage(template, { request, env, locale, title, desc }) {
 		v: APP_VERSION,
 		langs_json: phpJsonEncode(AVAILABLE_LANGS),
 		logo_svg: logoSvg,
+		turnstile_site_key: escapeHtml(LOCAL_HOST.test(url.hostname) ? TURNSTILE_TEST_SITE_KEY : env.TURNSTILE_SITE_KEY || ""),
 	};
 	const part = (html, gtmHtml) => fill(html, {
 		...vars,

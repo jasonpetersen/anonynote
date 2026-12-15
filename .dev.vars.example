@@ -1,6 +1,6 @@
 # Secrets the Worker needs. Copy this file to .dev.vars for local development (.dev.vars is gitignored), and set each
 # value on Cloudflare for the deployed site:  npx wrangler secret put NAME   (add --env staging for staging).
-# See SETUP.md. Values are JSON strings.
+# See SETUP.md. Values are double-quoted, and taken literally: write "/" as-is, never JSON-escaped as "\/".
 
 # Hashids: turns notepad IDs into the 6-character hashes in /np/{hash} links. The salt and alphabet must never change
 # once a site has links in use: a different salt gives every notepad a different hash, breaking every existing link.
@@ -19,3 +19,8 @@ OAUTH_REFRESH_TOKEN="your-oauth-refresh-token"
 # The Google account the OAuth client belongs to (messages are sent from it), and where messages are delivered.
 MAIL_FROM="sender@example.com"
 MAIL_TO="owner@example.com"
+
+# Contact form bot check (Cloudflare Turnstile). The deployed site uses the "Anonynote contact" widget's secret key. For
+# local development keep Cloudflare's published test secret below (always passes): local pages use the matching test
+# site key, and the real secret would reject their tokens.
+TURNSTILE_SECRET_KEY="1x0000000000000000000000000000000AA"

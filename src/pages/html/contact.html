@@ -37,20 +37,27 @@
 						<input id="contact-website" type="text" name="website" tabindex="-1" autocomplete="off" />
 					</div>
 					<div class="row one-col">
+						<div class="cf-turnstile" data-sitekey="{{turnstile_site_key}}" data-theme="light" data-action="contact"></div>
+					</div>
+					<div class="row one-col">
 						<button type="submit" id="contact-submit" class="button large">Send</button>
 						<span id="contact-status"></span>
 					</div>
 				</div>
 			</form>
 		</div>
-{{bottom}}		<script src="/js/main.js?v={{v}}"></script>
+{{bottom}}		<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+		<script src="/js/main.js?v={{v}}"></script>
 		<script>
 		document.getElementById('contact-form').addEventListener('submit', function(e) {
 			e.preventDefault();
 			var btn = document.getElementById('contact-submit');
 			var status = document.getElementById('contact-status');
+			var tokenField = document.querySelector('#contact-form [name="cf-turnstile-response"]');
 			btn.disabled = true;
 			status.textContent = '';
+			// A Turnstile token is single-use: get a fresh one after every attempt that didn't send.
+			function resetCheck() { if (window.turnstile) window.turnstile.reset(); }
 			fetch('/api/send-contact', {
 				method: 'POST',
 				headers: {
@@ -61,26 +68,35 @@
 					name:    document.getElementById('contact-name').value,
 					email:   document.getElementById('contact-email').value,
 					message: document.getElementById('contact-message').value,
-					website: document.getElementById('contact-website').value
+					website: document.getElementById('contact-website').value,
+					turnstile: tokenField ? tokenField.value : ''
 				})
 			})
 			.then(function(r) { return r.json(); })
 			.then(function(data) {
 				if (data.result === 'success') {
 					document.getElementById('contact-form').reset();
+					resetCheck();
 					status.className = 'contact-status-success';
 					status.textContent = "Message sent! I'll be in touch.";
 				} else if (data.result === 'invalid' || data.result === 'invalid_email') {
 					status.className = 'contact-status-error';
 					status.textContent = 'Please fill in all fields with a valid email address.';
 					btn.disabled = false;
+				} else if (data.result === 'verify') {
+					resetCheck();
+					status.className = 'contact-status-error';
+					status.textContent = 'Please complete the verification above, then press Send again.';
+					btn.disabled = false;
 				} else {
+					resetCheck();
 					status.className = 'contact-status-error';
 					status.textContent = 'Something went wrong. Please try again.';
 					btn.disabled = false;
 				}
 			})
 			.catch(function() {
+				resetCheck();
 				status.className = 'contact-status-error';
 				status.textContent = 'Something went wrong. Please try again.';
 				btn.disabled = false;
