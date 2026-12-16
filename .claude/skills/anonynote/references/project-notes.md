@@ -40,6 +40,8 @@ Knowledge that isn't in the repo, or is easy to miss. Read before changing code.
   delete and tool animations) is `will-change: transform`, a `z-index`, and `translateZ(0)` in the keyframes.
   Animations are fine on Chrome; problems are iOS-only, and the user reports them. All motion uses the Web Animations
   API (`anim()` / `animToggle()`), not CSS transitions or libraries.
+- **Never change layout to measure it (iOS).** Briefly toggling a class to measure (fold, read, unfold in one task) is invisible in Chrome, but iOS WebKit clamps the scroll position to the momentarily shorter page. Near the bottom of a notepad this made a bouncing "wall" (7.1.0–7.1.1). Measure with a hidden, out-of-flow copy instead (`notesMeasure`).
+- **Writing `textContent` counts as a DOM change even when the text is identical.** The Expand all label was rewritten on every measurement, inside the area the note MutationObserver watches, so measuring re-triggered itself every frame. Only write when the value differs; filter out the observer's own changes.
 
 ## Testing
 - `python3 tools/worker_tests.py` starts its own `wrangler dev`, runs the API tests against the local database with
@@ -50,6 +52,11 @@ Knowledge that isn't in the repo, or is easy to miss. Read before changing code.
   or unregister the service worker.
 - Chrome testing is done with the browser automation tools in a new tab. Don't open test notepads in the user's
   normal anonynote.org tabs: the installed app shares that storage.
+- **Stop any running `npm run dev` before `worker_tests.py`.** With a dev server already up, `structured_events_reach_the_log` fails ("legacy_endpoint not found in the Worker's log output"); everything else passes. Stopping the dev server fixes it.
+- **Never delete the `workbox-precache-*` cache while any localhost:8787 tab is open (including the user's own).** Chrome can't retire a service worker while a page it controls is open, so unregistering only marks it, and the next `register()` revives the same worker without reinstalling (the script is byte-identical). It then has no precache, and every `/np/` page load fails with ERR_FAILED. To get fresh CSS/JS, delete only the runtime caches (`css-*`, `javascript-*`, `json-*`). To recover: close every localhost:8787 tab (or DevTools → Application → Service workers → Unregister) before reopening.
+- **Page-template and font changes need a full service-worker reset to show locally.** The page HTML (`/`, `/np/…`) and the icon fonts are precached under the version number, so deleting runtime caches isn't enough. Reset: unregister and delete all caches, navigate the tab to `http://127.0.0.1:8787/about` (a different origin, so no localhost page is left open), wait a few seconds, then come back. Users get the new files through the version bump at release.
+- **Phone widths can't be shown directly in Chrome:** the window won't go below ~500px wide, and the site's security headers block loading it in an iframe. To check a phone layout (rules under `max-width: 480px`), narrow the element and inject the phone rules as a temporary `<style>`, then measure positions; remove the style afterwards. The ~500px window is still below the 768px `desktopWidth`, so the mobile note tools (⋯ menu) can be tested for real: resize, then reload (rows pick their tool layout when built).
+- **Simulating standalone (installed-app) mode in Chrome:** `isInWebApp` is a `const` read at load, so it can't be flipped in a running page, and `document.write` over the page keeps the old globals. What works: fetch `/`, insert `<base href="http://localhost:8787/">` plus a script overriding `window.matchMedia` for `(display-mode: standalone)` at the top of `<head>`, and load it as an iframe `srcdoc` (same origin, so the framing headers don't apply). The splash screen sticks in the frame; call `splashHandler('clear')` inside it. Remove the iframe and any test localStorage keys after.
 
 ## Shell gotchas (zsh on the user's Mac)
 - `.dev.vars` is read literally (dotenv), not as JSON: a value copied with `\/` escapes (as from the PHP-era config)
