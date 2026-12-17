@@ -189,10 +189,10 @@ function apiFetch(opts) {
 		.then(function(response) {
 			clearTimeout(timeoutId);
 			if (!response.ok) throw { status: response.status, type: "error" };
-			return (dataType === "text") ? response.text() : response.json();
+			return ((dataType === "text") ? response.text() : response.json()).then(function(data) { return [data, response]; });
 		})
-		.then(function(data) {
-			if (opts.success) opts.success(data);
+		.then(function([data, response]) {
+			if (opts.success) opts.success(data, response);
 			if (opts.complete) opts.complete();
 		})
 		.catch(function(err) {
@@ -599,20 +599,23 @@ function idbCatalogUpdate() {
 	});
 }
 
+// define a notepad's object store; only possible during a database version upgrade
+function idbDefineNotepadOS(db, osNum) {
+	let npOS = db.createObjectStore(osNum, {keyPath: 'idLocal'});
+	npOS.createIndex('idRemote', 'idRemote', {unique: false});
+	npOS.createIndex('org', 'org', {unique: false});
+	npOS.createIndex('color', 'color', {unique: false});
+	npOS.createIndex('isChecked', 'isChecked', {unique: false});
+	npOS.createIndex('text', 'text', {unique: false});
+	npOS.createIndex('lastEdit', 'lastEdit', {unique: false});
+	npOS.createIndex('deleted', 'deleted', {unique: false});
+	npOS.createIndex('synced', 'synced', {unique: false});
+}
+
 // create a new IndexedDB object store for the specified local notepad ID
 function idbCreateNotepadOS(osNum) {
 	idbVersion++;
-	let dbPromise = idb.openDB(idbDB, idbVersion, { upgrade: function(db) {
-		let npOS = db.createObjectStore(osNum, {keyPath: 'idLocal'});
-		npOS.createIndex('idRemote', 'idRemote', {unique: false});
-		npOS.createIndex('org', 'org', {unique: false});
-		npOS.createIndex('color', 'color', {unique: false});
-		npOS.createIndex('isChecked', 'isChecked', {unique: false});
-		npOS.createIndex('text', 'text', {unique: false});
-		npOS.createIndex('lastEdit', 'lastEdit', {unique: false});
-		npOS.createIndex('deleted', 'deleted', {unique: false});
-		npOS.createIndex('synced', 'synced', {unique: false});
-	}});
+	let dbPromise = idb.openDB(idbDB, idbVersion, { upgrade: function(db) { idbDefineNotepadOS(db, osNum); } });
 	return dbPromise.then(function(db) {
 		db.close();
 		console.log(`Object store "${osNum}" created.`);
@@ -758,8 +761,9 @@ apiFetch({
 	dataType: "text",
 	timeout: timeoutInternet,
 	url: "/api/is-connected",
-	success: function() {
+	success: function(data, response) {
 		internetConn = true;// we are probably online
+		movePrimary = response.headers.get('X-Anonynote-Primary');// only the old domain sends this (see move.js)
 	},
 	error: function(xhr, status, errorThrown) {
 		internetConn = false;// we are either offline, or have a poor connection -- the latter to be treated the same as the former
@@ -2817,7 +2821,7 @@ function settingsChangeLanguage(code) {
 
 //** INITIALIZATION **//
 
-document.addEventListener('DOMContentLoaded', function() { _appReadyPromise.then(function() {
+document.addEventListener('DOMContentLoaded', function() { _appReadyPromise.then(async function() {
 	_ppBuildPopup();// build the singleton palette picker popup
 	// now that we have the current offline state, potentially toggle it based on internet connectivity
 	if (internetConn) {
@@ -2829,6 +2833,9 @@ document.addEventListener('DOMContentLoaded', function() { _appReadyPromise.then
 		reconnectStart();
 	}
 	document.body.setAttribute('data-internet', (internetConn) ? 1 : 0);
+	// the site's move to its new domain: either leave for it now, or take in what the old domain handed over (see move.js)
+	if (await moveAway()) return;
+	await moveReceive();
 	// apply the current theme to the body tag
 	document.body.setAttribute('data-theme', currentTheme);
 	// refresh language cookie so PHP renders correctly on next page load

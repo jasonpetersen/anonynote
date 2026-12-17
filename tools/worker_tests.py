@@ -393,6 +393,56 @@ def contact_rejections_are_logged_without_details():
     assert "zz_wt test" not in log and "alex@example.com" not in log, "contact details leaked into the log"
 
 
+# ---------------------------------------------------------------------------------------------------- the domain's move (7.2.0)
+# Needs its own server, playing the old domain. The browser side (public/js/move.js) is tested by hand in Chrome.
+def fetch_text(url):
+    with urllib.request.urlopen(url, timeout=30) as r:
+        return r.headers, r.read().decode("utf-8")
+
+
+@test
+def local_and_primary_hosts_never_move():
+    headers, _ = fetch_text(WORKER + "/api/is-connected")
+    assert headers["X-Anonynote-Primary"] is None
+    _, about = fetch_text(WORKER + "/about")
+    assert "location.replace(" not in about
+    assert f'<link rel="canonical" href="{WORKER}/about">' in about
+
+
+@test
+def old_domain_points_to_the_new_one_only_while_the_move_is_on():
+    old, new = "http://localhost:8789", "https://new.example"
+    for move in ("1", "0"):
+        with open("data/wrangler-dev-move.log", "w") as log:
+            dev = subprocess.Popen(["npx", "wrangler", "dev", "--port", "8789", "--inspector-port", "9789", "--local-upstream", "localhost:8789",
+                                    "--var", f"PRIMARY_ORIGIN:{new}", "--var", f"LEGACY_ORIGIN:{old}", "--var", f"MOVE:{move}"],
+                                   stdout=log, stderr=subprocess.STDOUT)
+            try:
+                for _ in range(60):
+                    try:
+                        headers, _ = fetch_text(old + "/api/is-connected")
+                        break
+                    except Exception:
+                        time.sleep(1)
+                else:
+                    raise AssertionError("the old-domain server didn't start")
+                assert headers["X-Anonynote-Primary"] == (new if move == "1" else None), f"MOVE={move}"
+                _, about = fetch_text(old + "/about")
+                assert ("location.replace(" in about) == (move == "1"), f"MOVE={move}"
+                home_headers, home = fetch_text(old + "/")  # cached by service workers: must not depend on the switch
+                assert "location.replace(" not in home
+                for page, path in ((about, "/about"), (home, "/")):
+                    assert f'<link rel="canonical" href="{new}{path}">' in page
+                assert home.index("_moveData") < home.index("<title>"), "the address must be cleaned before other scripts run"
+                _, sw = fetch_text(old + "/sw.php")  # installed apps update from the old domain: never redirected
+                assert "workbox" in sw
+                _, sitemap = fetch_text(old + "/sitemap.php")
+                assert old not in sitemap and new in sitemap
+            finally:
+                dev.terminate()
+                dev.wait()
+
+
 # ---------------------------------------------------------------------------------------------------- runner
 def cleanup():
     pads = f"SELECT id FROM notepads WHERE npname LIKE '{PREFIX}%'"

@@ -1,6 +1,6 @@
 # Anonynote: a free note taking Progressive Web App
 
-**[Use Anonynote](https://anonynote.org) · [Changelog](CHANGELOG.md) · [Set up your own copy](SETUP.md)**
+**[Use Anonynote](https://anonynote.app) · [Changelog](CHANGELOG.md) · [Set up your own copy](SETUP.md)**
 
 This is a mobile-first Progressive Web App that puts a single input field between you and a notepad. Create, color, and organize your notes. Access them from any device. This app is a useful tool for anyone who frequently moves, or needs access to, unmemorizable textual information from a variety of computers or devices. IT professionals should find it especially handy.
 

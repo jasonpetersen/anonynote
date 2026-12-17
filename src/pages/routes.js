@@ -1,6 +1,6 @@
 // The site's pages, ported from index.php, about.php, credits.php, contact.php, 404.php, json.php, sitemap.php and sw.php.
 import { APP_VERSION } from "../version.js";
-import { npDecode, npidFrom } from "../lib/common.js";
+import { npDecode, npidFrom, primaryOrigin } from "../lib/common.js";
 import { localeFor, renderPage } from "./render.js";
 import indexHtml from "./html/index.html";
 import aboutHtml from "./html/about.html";
@@ -14,7 +14,7 @@ const HTML = { "Content-Type": "text/html; charset=UTF-8" };
 // The app shell: /, /np/{hash} and /local/{id}. Only this page honours the lang cookie, as in the PHP.
 export function appPage(request, env) {
 	const locale = localeFor(request, true);
-	const html = renderPage(indexHtml, { request, env, locale, title: `${locale.core.app_name} - ${locale.app.tagline}`, desc: locale.app.meta_desc });
+	const html = renderPage(indexHtml, { request, env, locale, title: `${locale.core.app_name} - ${locale.app.tagline}`, desc: locale.app.meta_desc, isApp: true });
 	return new Response(html, { headers: HTML });
 }
 
@@ -57,8 +57,9 @@ export async function notepadJson(request, env, hash) {
 	return notFoundPage(request, env);
 }
 
-export function sitemap() {
-	const urls = ["https://anonynote.org", ...["about", "credits", "contact"].map((p) => `https://anonynote.org/${p}`)];
+export function sitemap(request, env) {
+	const origin = primaryOrigin(new URL(request.url), env);
+	const urls = [origin, ...["about", "credits", "contact"].map((p) => `${origin}/${p}`)];
 	const body = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
 		urls.map((u) => `  <url>\n    <loc>${u}</loc>\n    <changefreq>weekly</changefreq>\n    <priority>1.0</priority>\n  </url>\n`).join("") +
 		"</urlset>\n";

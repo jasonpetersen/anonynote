@@ -5,7 +5,7 @@
 import { field } from "../lib/common.js";
 import { logEvent } from "../lib/log.js";
 
-const KINDS = new Set(["error", "unhandledrejection", "sync"]);
+const KINDS = new Set(["error", "unhandledrejection", "sync", "move"]);
 const MAX_BODY = 4096;
 const text = (v, max) => (typeof v === "string" ? v.slice(0, max) : undefined);
 const int = (v) => (Number.isInteger(v) ? v : undefined);

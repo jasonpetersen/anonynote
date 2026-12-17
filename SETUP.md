@@ -82,7 +82,11 @@ npx wrangler deploy
 
 ## 5. Point the domain at the Worker
 
-`wrangler.jsonc` attaches the Worker to `anonynote.org/*` and `www.anonynote.org/*` with routes. A route only receives
+The site's address is `anonynote.app`, attached in `wrangler.jsonc` as custom domains (`custom_domain: true`, also for `www`). The domain must be in the same Cloudflare account, with no other A, AAAA or CNAME records for those names; `wrangler deploy` then creates the DNS records and certificates itself. A new site needs only this: replace the two names, remove the `anonynote.org` routes, and remove `PRIMARY_ORIGIN`, `LEGACY_ORIGIN` and `MOVE` from `vars`.
+
+`anonynote.org`, the address until 7.2.0, runs the same Worker. Browser tabs there hand their data over and move to the new domain (see `public/js/move.js`); installed apps belong to the domain they were installed from, so they stay. `MOVE` in `vars` is the switch (`"1"` on, `"0"` off). The old domain must never become a plain redirect while installed apps still use it.
+
+The old domain uses routes: `anonynote.org/*` and `www.anonynote.org/*`. A route only receives
 traffic for a hostname that has a **proxied** DNS record, so in the Cloudflare dashboard (DNS → Records) create:
 
 | Type | Name | Content | Proxy status |
@@ -115,7 +119,7 @@ These belong to the Cloudflare account the site was built in. A copy in another 
 | Setting | Why |
 |---|---|
 | `d1_databases[].database_id` (production and staging) | each `wrangler d1 create` gives a new ID |
-| `routes` (`anonynote.org/*`, `www.anonynote.org/*`, `zone_name`) | the domain the Worker answers for |
+| `routes` (both domains) and `vars` (`PRIMARY_ORIGIN`, `LEGACY_ORIGIN`, `MOVE`) | the domains the Worker answers for |
 | `env.staging.name` | the `workers.dev` address is `<name>.<account subdomain>.workers.dev` |
 
 ## Contact form (Gmail API)
@@ -135,7 +139,7 @@ client and a long-lived refresh token:
 5. Set `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET`, `OAUTH_REFRESH_TOKEN`, `MAIL_FROM` and `MAIL_TO` as secrets (step 3).
 
 Bot protection is [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/): create a widget (Turnstile →
-Add widget manually; Managed mode; hostnames `anonynote.org` and the staging address), put its **site key** in
+Add widget manually; Managed mode; hostnames `anonynote.app`, `anonynote.org` and the staging address), put its **site key** in
 `TURNSTILE_SITE_KEY` under `vars` in `wrangler.jsonc` (top level and `env.staging`), and set its **secret key** as the
 `TURNSTILE_SECRET_KEY` secret. Local development uses Cloudflare's published test keys automatically.
 

@@ -1,7 +1,7 @@
 ---
 name: anonynote
 description: >-
-  Work on Anonynote (anonynote.org), the user's note-taking Progressive Web App running on Cloudflare Workers + D1,
+  Work on Anonynote (anonynote.app, formerly anonynote.org), the user's note-taking Progressive Web App running on Cloudflare Workers + D1,
   with code at github.com/jasonpetersen/anonynote. Use for any Anonynote task: code changes, bug fixes, features,
   releases and deploys, database work, logs, staging, or setting Anonynote up on a new computer. Runs a pre-flight
   checklist (tools, repo, logins, secrets, databases, live site) and fixes or guides setup before any work begins.

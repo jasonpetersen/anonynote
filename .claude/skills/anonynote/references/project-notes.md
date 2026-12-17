@@ -35,6 +35,8 @@ Knowledge that isn't in the repo, or is easy to miss. Read before changing code.
   site key in `wrangler.jsonc` vars, secret `TURNSTILE_SECRET_KEY`; local hosts use Cloudflare's test keys. Rejections
   log as `contact_rejected` with a reason only.
 
+- **Two domains since 7.2.0.** `anonynote.app` is primary; `anonynote.org` runs the same Worker and must keep doing so, because installed apps can't change domain: redirecting its `/sw.php`, `/api/*` or pages would strand them. Browser tabs move through `public/js/move.js`, switched by `MOVE` in `wrangler.jsonc` (the old domain's `/api/is-connected` then sends `X-Anonynote-Primary`). Never make the app page's HTML depend on the switch: service workers cache it. The transfer travels in the URL fragment, accepted only with an `anonynote.org` referrer.
+
 ## Known browser issues
 - **iOS WebKit bug 290389:** a scale animation on an element with `overflow: hidden` may not paint. The fix (in the
   delete and tool animations) is `will-change: transform`, a `z-index`, and `translateZ(0)` in the keyframes.
@@ -46,12 +48,13 @@ Knowledge that isn't in the repo, or is easy to miss. Read before changing code.
 ## Testing
 - `python3 tools/worker_tests.py` starts its own `wrangler dev`, runs the API tests against the local database with
   throwaway `zz_wt_` notepads, and cleans up. Standard library only.
+- **Testing the domain move locally:** run two dev servers as the two domains, started one after the other (starting together locks the local database): `npx wrangler dev --port 8787 --inspector-port 9787 --local-upstream localhost:8787 --var PRIMARY_ORIGIN:http://localhost:8788 --var LEGACY_ORIGIN:http://localhost:8787 --var MOVE:1`, and the same with 8788/9788 as the port and upstream. Afterwards clear the 8788 origin's storage and remove `_moved` from 8787's localStorage.
 - Local dev: `npm run dev` (it adds `--local-upstream localhost:8787`, needed because production routes are in the
-  config; without it local requests redirect to https://anonynote.org).
+  config; without it local requests redirect to the production domain).
 - A localhost tab can show an old version from the service worker's cache: check `appVer` in the page, hard-reload,
   or unregister the service worker.
 - Chrome testing is done with the browser automation tools in a new tab. Don't open test notepads in the user's
-  normal anonynote.org tabs: the installed app shares that storage.
+  normal anonynote.app or anonynote.org tabs: installed apps share that storage.
 - **Stop any running `npm run dev` before `worker_tests.py`.** With a dev server already up, `structured_events_reach_the_log` fails ("legacy_endpoint not found in the Worker's log output"); everything else passes. Stopping the dev server fixes it.
 - **Never delete the `workbox-precache-*` cache while any localhost:8787 tab is open (including the user's own).** Chrome can't retire a service worker while a page it controls is open, so unregistering only marks it, and the next `register()` revives the same worker without reinstalling (the script is byte-identical). It then has no precache, and every `/np/` page load fails with ERR_FAILED. To get fresh CSS/JS, delete only the runtime caches (`css-*`, `javascript-*`, `json-*`). To recover: close every localhost:8787 tab (or DevTools → Application → Service workers → Unregister) before reopening.
 - **Page-template and font changes need a full service-worker reset to show locally.** The page HTML (`/`, `/np/…`) and the icon fonts are precached under the version number, so deleting runtime caches isn't enough. Reset: unregister and delete all caches, navigate the tab to `http://127.0.0.1:8787/about` (a different origin, so no localhost page is left open), wait a few seconds, then come back. Users get the new files through the version bump at release.

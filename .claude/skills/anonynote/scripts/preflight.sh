@@ -17,7 +17,7 @@
 SKILL_DIR="$(cd "$(dirname "$0")/.." && pwd -P)"   # -P: the real folder, through the link
 REPO_GUESS="$(cd "$SKILL_DIR/../../.." && pwd -P)"
 REMOTE_RE='github\.com[:/]jasonpetersen/anonynote(\.git)?$'
-SITE="https://anonynote.org"
+SITE="https://anonynote.app"
 STAGING_URL="https://anonynote-staging.anonynote.workers.dev"
 NODE_MIN=20
 ACTIONS=0

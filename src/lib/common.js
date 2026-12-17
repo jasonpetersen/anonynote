@@ -49,11 +49,21 @@ export async function readJsonBody(request) {
 	return data !== null && typeof data === "object" && !Array.isArray(data) ? data : {};
 }
 
-// A JSON object's member, as PHP's $arr['key'] gives it (null when missing).
 // Local development hosts: plain http is allowed (as the .htaccess did; the iPhone tests use the Mac's LAN address), and
 // the contact form uses Cloudflare's Turnstile test keys.
 export const LOCAL_HOST = /^(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)$/;
 
+// The domain's move (7.2.0). PRIMARY_ORIGIN is the site's address and LEGACY_ORIGIN its old one, which runs the same app.
+// primaryOrigin: the address to publish for a page (search engines, link previews); other hosts (local, staging) are themselves.
+export function primaryOrigin(url, env) {
+	return env.PRIMARY_ORIGIN && url.origin === env.LEGACY_ORIGIN ? env.PRIMARY_ORIGIN : url.origin;
+}
+// movingTo: where browsers on this host should go, or null. MOVE ("1" or "0") is the switch.
+export function movingTo(url, env) {
+	return env.MOVE === "1" && env.PRIMARY_ORIGIN && url.origin === env.LEGACY_ORIGIN ? env.PRIMARY_ORIGIN : null;
+}
+
+// A JSON object's member, as PHP's $arr['key'] gives it (null when missing).
 export function field(obj, key) {
 	if (obj === null || typeof obj !== "object" || Array.isArray(obj)) return null;
 	return Object.prototype.hasOwnProperty.call(obj, key) ? obj[key] : null;

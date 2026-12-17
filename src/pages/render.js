@@ -2,7 +2,7 @@
 // the visitor's language strings, the request URL and the app version. Values are inserted raw, as the PHP echoed them;
 // they all come from our own locale files and config, never from the request (except the URL, which is escaped).
 import { APP_VERSION } from "../version.js";
-import { LOCAL_HOST } from "../lib/common.js";
+import { LOCAL_HOST, movingTo, primaryOrigin } from "../lib/common.js";
 import headHtml from "./html/head.html";
 import topHtml from "./html/top.html";
 import bottomHtml from "./html/bottom.html";
@@ -61,15 +61,34 @@ function fill(template, vars, locale) {
 	});
 }
 
+// The move to the new domain (see public/js/move.js), as a script at the very top of the page.
+// App pages: take handed-over data out of the address before any other script (Google Tag Manager) can read it, keep it
+// only if it came from the old domain, and apply the settings if this browser has none here yet.
+// Other pages on the old domain, while the move is on: go to the same page on the new one, unless inside an installed app.
+function moveScript(url, env, isApp) {
+	const js = (s) => JSON.stringify(s).replace(/</g, "\\u003C");
+	if (isApp) {
+		return `\t\t<script>(function(){var h=location.hash;if(h.indexOf("#move=")!==0)return;history.replaceState(null,"",location.pathname+location.search);` +
+			`if(document.referrer.indexOf(${js((env.LEGACY_ORIGIN || "") + "/")})!==0)return;window._moveData=h.slice(6);` +
+			`try{if(localStorage.getItem("_theme")!==null)return;var s=JSON.parse(atob(window._moveData.replace(/-/g,"+").replace(/_/g,"/"))).settings;` +
+			`["_theme","_language","_recentNotepads","_installPromptShown"].forEach(function(k){if(typeof s[k]==="string")localStorage.setItem(k,s[k])})}catch(e){}})();</script>\n`;
+	}
+	if (!movingTo(url, env)) return "";
+	return `\t\t<script>if(!navigator.standalone&&matchMedia("(display-mode: browser)").matches)location.replace(${js(env.PRIMARY_ORIGIN)}+location.pathname+location.search+location.hash)</script>\n`;
+}
+
 // Renders a full page template, including the shared head/top/bottom parts, for this request.
-export function renderPage(template, { request, env, locale, title, desc }) {
+export function renderPage(template, { request, env, locale, title, desc, isApp = false }) {
 	const url = new URL(request.url);
+	const origin = primaryOrigin(url, env);
 	const gtmId = env.GTM_ID || "";
 	const vars = {
 		title,
 		desc,
-		url: escapeHtml(url.origin + url.pathname + url.search),
-		origin: url.origin,
+		url: escapeHtml(origin + url.pathname + url.search),
+		canonical: escapeHtml(origin + url.pathname),
+		origin,
+		move: moveScript(url, env, isApp),
 		v: APP_VERSION,
 		langs_json: phpJsonEncode(AVAILABLE_LANGS),
 		logo_svg: logoSvg,

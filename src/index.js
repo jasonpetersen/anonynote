@@ -1,7 +1,7 @@
 // Anonynote Worker: entry point and router.
 // Static files in public/ are served by Cloudflare before this Worker runs (headers from public/_headers). Everything
 // else lands here: the .htaccess redirects, the pages, /api/* (same URLs and JSON as the old api/*.php), and the 404 page.
-import { LOCAL_HOST, readJsonBody } from "./lib/common.js";
+import { LOCAL_HOST, movingTo, readJsonBody } from "./lib/common.js";
 import { appPage, articlePage, notFoundPage, notepadJson, serviceWorker, sitemap } from "./pages/routes.js";
 import { buildNotepad, changeNotepadDesc, deleteAllNotes, findNotepadByHash, findNotepadByName, renameNotepad } from "./api/notepads.js";
 import { changeColor, changeColorAll, checkAllBox, checkBox, deleteNote, quickAdd, reorderEntry, saveNote } from "./api/notes.js";
@@ -76,7 +76,7 @@ async function route(request, env) {
 	const json = /^\/json\/([a-zA-Z0-9]+)$/.exec(path);
 	if (json) return notepadJson(request, env, json[1]);
 	if (path === "/json") return notepadJson(request, env, url.searchParams.get("np") || ""); // the old /json.php?np= form
-	if (path === "/sitemap") return sitemap();
+	if (path === "/sitemap") return sitemap(request, env);
 	if (path === "/sw") return serviceWorker();
 	return notFoundPage(request, env);
 }
@@ -97,7 +97,10 @@ async function handleApi(request, env, name) {
 			dbOk = false;
 			logError("db_unreachable", err);
 		}
-		return new Response(null, { status: dbOk ? 200 : 503, headers: { "Cache-Control": "no-store", "Content-Type": "text/html; charset=UTF-8" } });
+		const headers = { "Cache-Control": "no-store", "Content-Type": "text/html; charset=UTF-8" };
+		const primary = movingTo(new URL(request.url), env);
+		if (primary) headers["X-Anonynote-Primary"] = primary; // tells browser tabs on the old domain to move (public/js/move.js)
+		return new Response(null, { status: dbOk ? 200 : 503, headers });
 	}
 	const endpoint = API[name];
 	// Unknown endpoints and requests without the XHR header get the 404 page, as with PHP.

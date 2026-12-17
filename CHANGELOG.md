@@ -5,6 +5,13 @@ Anonynote's release history, newest first. Versions from 5.0.15 onward are in th
 ## Version 7
 The server side was rewritten for a move from traditional hosting to Cloudflare: PHP was replaced with JavaScript running on Cloudflare Workers, and MySQL with SQLite (Cloudflare D1). Syncing between device and server was rebuilt so that no change is lost.
 
+### 7.2.0 (unreleased)
+- **New address: anonynote.app.** Every notepad is at the same path on the new domain, and links to anonynote.org keep working.
+- Browser visitors to anonynote.org are taken to the same page on anonynote.app. Unsent edits are delivered first, and the list of notepads opened on the device and the settings come along. Nothing is deleted on the old domain. Anyone offline, in Offline Mode or with edits that can't be sent yet stays where they are until a later visit.
+- Apps installed from anonynote.org keep working, syncing and updating there; an installed app can't change its domain.
+- Search engines and link previews are pointed to anonynote.app (canonical links, sitemap).
+- Internal: the handover data stays in the part of the address that browsers never send to a server, is removed before any other script runs, and is accepted only from anonynote.org. The move can be switched off on the server at once (`MOVE` in `wrangler.jsonc`).
+
 ### 7.1.4 (2026-12-15)
 - Contact form: a Cloudflare Turnstile check above the Send button. Most visitors pass without clicking; nothing is sent unless Cloudflare confirms the check on the server. Added after an automated browser on a weekly schedule kept submitting test messages that the hidden honeypot field couldn't catch, because it loads the page like a person.
 - Contact form: addresses at domains reserved for documentation and testing (`example.com`, `.org`, `.net`, and `.test`, `.invalid`, `.example`, `.localhost`) are rejected as invalid; look-alikes such as `example-shop.com` still work.

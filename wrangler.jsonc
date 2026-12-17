@@ -3,7 +3,7 @@
   "name": "anonynote",
   "main": "src/index.js",
   "compatibility_date": "2026-11-27",
-  // Production is reachable only through anonynote.org (attached at cutover), never at a workers.dev address.
+  // Production is reachable only through anonynote.app and anonynote.org, never at a workers.dev address.
   "workers_dev": false,
   "preview_urls": false,
   // Workers Logs: every request and every log line, searchable in the dashboard for 3 days (free plan). See src/lib/log.js.
@@ -12,11 +12,21 @@
   // removing these two routes; the old server then answers again at once.
   "routes": [
     { "pattern": "anonynote.org/*", "zone_name": "anonynote.org" },
-    { "pattern": "www.anonynote.org/*", "zone_name": "anonynote.org" }
+    { "pattern": "www.anonynote.org/*", "zone_name": "anonynote.org" },
+    // The primary domain since 7.2.0: custom domains, so Cloudflare manages their DNS records and certificates.
+    { "pattern": "anonynote.app", "custom_domain": true },
+    { "pattern": "www.anonynote.app", "custom_domain": true }
   ],
-  // Public settings. TURNSTILE_SITE_KEY: the "Anonynote contact" Turnstile widget (hostnames anonynote.org and the
+  // Public settings. TURNSTILE_SITE_KEY: the "Anonynote contact" Turnstile widget (hostnames anonynote.app, anonynote.org and the
   // staging address); its secret is TURNSTILE_SECRET_KEY. Local hosts use Cloudflare's test keys instead.
-  "vars": { "TURNSTILE_SITE_KEY": "0x4AAAAAAGxNMTgxR9Lpo02I" },
+  // The move from anonynote.org: MOVE "1" sends browser tabs on LEGACY_ORIGIN to PRIMARY_ORIGIN (see public/js/move.js);
+  // "0" stops that at once. Installed apps stay on the old domain either way, so it must keep running the app.
+  "vars": {
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGxNMTgxR9Lpo02I",
+    "PRIMARY_ORIGIN": "https://anonynote.app",
+    "LEGACY_ORIGIN": "https://anonynote.org",
+    "MOVE": "0"
+  },
   // Static files are served straight from public/ (not counted as Worker requests); unmatched paths run the Worker.
   "assets": {
     "directory": "./public",

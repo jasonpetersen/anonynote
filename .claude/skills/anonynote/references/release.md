@@ -28,7 +28,7 @@ The staging address is normally off. Switch it on only for this check, and off a
 2. Schema change? `npx wrangler d1 migrations apply anonynote --remote` first. Make a backup before any destructive
    migration: `npx wrangler d1 export anonynote --remote --output <somewhere outside the repo>`.
 3. `npx wrangler deploy`.
-4. Verify: https://anonynote.org/ serves `var appVer = "X.Y.Z"`; `/api/is-connected` answers 200.
+4. Verify: https://anonynote.app/ and https://anonynote.org/ both serve `var appVer = "X.Y.Z"`; `/api/is-connected` answers 200.
    For a secret that can't be read back, probe a path that fails safely (e.g. a fake Turnstile token must answer
    `verify`), with `npx wrangler tail --env="" --format json` running so each response shows its `scriptVersion`.
    Old-version isolates keep answering for some seconds after a deploy: never send a probe that would succeed on the
