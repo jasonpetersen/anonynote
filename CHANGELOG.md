@@ -11,6 +11,7 @@ The server side was rewritten for a move from traditional hosting to Cloudflare:
 - Apps installed from anonynote.org keep working, syncing and updating there; an installed app can't change its domain.
 - Installing the app: browsers that support it (Chrome on Android and desktop) can show a fuller install window, with a description and screenshots. The manifest now states the app's identity (`id`) explicitly, with the value browsers already assumed, so existing installs are unaffected.
 - Buttons throughout the site use the app's own typeface, Atkinson Hyperlegible; some, like the recent notepads list, were still in Arial. The splash screen's Reload button stays in Arial on purpose: the splash screen must not depend on anything that has to load.
+- The plus and minus signs on the Recent notepads button are vertically centered, and in line with the ✕ buttons below them. They were emoji characters, so their position depended on each device's font.
 - Search engines and link previews are pointed to anonynote.app (canonical links, sitemap).
 - Internal: the handover data stays in the part of the address that browsers never send to a server, is removed before any other script runs, and is accepted only from anonynote.org. The move can be switched off on the server at once (`MOVE` in `wrangler.jsonc`).
 

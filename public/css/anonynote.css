@@ -668,13 +668,19 @@ body[data-offline-mode="2"] #header #app-header-wrapper #icon-status {
 	border-radius: var(--radius);
 }
 
+/* plus and minus signs, drawn rather than typed so they're centered whatever the font; in line with the rows' X buttons */
 #recent-notepads-button:after {
-	content: '\02795';
+	content: '';
 	position: absolute;
-	right: 20px;
-	font-size: 13px;
-	color: transparent;
-	text-shadow: 0 0 0 var(--text-inv);
+	top: 0;
+	bottom: 0;
+	right: 21px;
+	width: 13px;
+	height: 13px;
+	margin: auto 0;
+	background:
+		linear-gradient(var(--text-inv), var(--text-inv)) center / 13px 3px no-repeat,
+		linear-gradient(var(--text-inv), var(--text-inv)) center / 3px 13px no-repeat;
 }
 
 #recent-notepads-button.active {
@@ -683,7 +689,7 @@ body[data-offline-mode="2"] #header #app-header-wrapper #icon-status {
 }
 
 #recent-notepads-button.active:after {
-	content: "\2796";
+	background-size: 13px 3px, 0 0;
 }
 
 #recent-notepads {
