@@ -915,7 +915,7 @@ body.noscroll #menu-button {
 	margin: 0;
 	cursor: pointer;
 	overflow: visible;
-	font: bold 14px arial, helvetica, sans-serif;
+	font: bold 14px "Atkinson Hyperlegible Next", sans-serif;
 	border: none;
 	border-radius: var(--radius);
 	text-decoration: none;

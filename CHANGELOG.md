@@ -9,6 +9,8 @@ The server side was rewritten for a move from traditional hosting to Cloudflare:
 - **New address: anonynote.app.** Every notepad is at the same path on the new domain, and links to anonynote.org keep working.
 - Browser visitors to anonynote.org are taken to the same page on anonynote.app. Unsent edits are delivered first, and the list of notepads opened on the device and the settings come along. Nothing is deleted on the old domain. Anyone offline, in Offline Mode or with edits that can't be sent yet stays where they are until a later visit.
 - Apps installed from anonynote.org keep working, syncing and updating there; an installed app can't change its domain.
+- Installing the app: browsers that support it (Chrome on Android and desktop) can show a fuller install window, with a description and screenshots. The manifest now states the app's identity (`id`) explicitly, with the value browsers already assumed, so existing installs are unaffected.
+- Buttons throughout the site use the app's own typeface, Atkinson Hyperlegible; some, like the recent notepads list, were still in Arial.
 - Search engines and link previews are pointed to anonynote.app (canonical links, sitemap).
 - Internal: the handover data stays in the part of the address that browsers never send to a server, is removed before any other script runs, and is accepted only from anonynote.org. The move can be switched off on the server at once (`MOVE` in `wrangler.jsonc`).
 

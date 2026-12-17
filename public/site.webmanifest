@@ -1,6 +1,8 @@
 {
+	"id": "/",
 	"name": "Anonynote",
 	"short_name": "Anonynote",
+	"description": "A free Progressive Web App for anonymously saving, retrieving and organizing notes. No accounts or logins! Quickly access important data from all of your devices.",
 	"icons": [
 		{
 			"src": "/favicons/web-app-manifest-192x192.png",
@@ -13,6 +15,36 @@
 			"sizes": "512x512",
 			"type": "image/png",
 			"purpose": "any maskable"
+		}
+	],
+	"screenshots": [
+		{
+			"src": "/img/screenshots/phone-notepad.png",
+			"sizes": "1030x2230",
+			"type": "image/png",
+			"form_factor": "narrow",
+			"label": "A notepad with colored notes and checkboxes"
+		},
+		{
+			"src": "/img/screenshots/phone-home.png",
+			"sizes": "1030x2230",
+			"type": "image/png",
+			"form_factor": "narrow",
+			"label": "Open any notepad by name, or pick a recent one"
+		},
+		{
+			"src": "/img/screenshots/desktop-notepad.png",
+			"sizes": "1920x1200",
+			"type": "image/png",
+			"form_factor": "wide",
+			"label": "A notepad with colored notes and checkboxes"
+		},
+		{
+			"src": "/img/screenshots/desktop-home.png",
+			"sizes": "1920x1200",
+			"type": "image/png",
+			"form_factor": "wide",
+			"label": "Open any notepad by name, or pick a recent one"
 		}
 	],
 	"theme_color": "#0099cc",

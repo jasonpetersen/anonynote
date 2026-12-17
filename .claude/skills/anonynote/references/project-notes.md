@@ -48,6 +48,7 @@ Knowledge that isn't in the repo, or is easy to miss. Read before changing code.
 ## Testing
 - `python3 tools/worker_tests.py` starts its own `wrangler dev`, runs the API tests against the local database with
   throwaway `zz_wt_` notepads, and cleans up. Standard library only.
+- **Install screenshots** (`public/img/screenshots/`, listed in `public/site.webmanifest`): after a visible design change, retake them with `node tools/pwa_screenshots.mjs` while `npm run dev` runs. If their sizes change, update `sizes` in the manifest. Never change the manifest's `id`: it is what ties existing installs to the app.
 - **Testing the domain move locally:** run two dev servers as the two domains, started one after the other (starting together locks the local database): `npx wrangler dev --port 8787 --inspector-port 9787 --local-upstream localhost:8787 --var PRIMARY_ORIGIN:http://localhost:8788 --var LEGACY_ORIGIN:http://localhost:8787 --var MOVE:1`, and the same with 8788/9788 as the port and upstream. Afterwards clear the 8788 origin's storage and remove `_moved` from 8787's localStorage.
 - Local dev: `npm run dev` (it adds `--local-upstream localhost:8787`, needed because production routes are in the
   config; without it local requests redirect to the production domain).
