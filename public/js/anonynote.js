@@ -843,6 +843,10 @@ function stylesheetApplied(link) {
 // then shows in a fallback font until it arrives)
 Promise.race([
 	new Promise(function(resolve) {
+		if (!document.getElementById('font-css')) {// a page from before 7.2.0 (cached), which links the font normally
+			document.fonts.ready.then(resolve, resolve);
+			return;
+		}
 		let fontCheck = setInterval(function() {
 			if (!stylesheetApplied(document.getElementById('font-css'))) return;
 			clearInterval(fontCheck);
