@@ -3233,7 +3233,7 @@ document.addEventListener('DOMContentLoaded', function() { _appReadyPromise.then
 	window.matchMedia(`(min-width: ${desktopWidth}px)`).addEventListener('change', function(e) {
 		if (!document.getElementById('notepad').classList.contains('active-loc') || document.getElementById('notepad-table') === null) return;
 		if (e.matches) {// mobile --> desktop
-			buildNotepad("refresh");// refresh the notepad so's to re-run row builder and re-create those missing tools buttons
+			buildNotepad("refresh", void 0, void 0, true);// rebuild the rows from the device's copy, for the tool buttons; no server call
 		} else {// desktop --> mobile
 			_ppClear(document.querySelector('#notepad-body .col-2 .note-tool-btns .color-selector'));
 			document.querySelectorAll('#notepad-body .col-2 .note-tool-btns').forEach(function(el) { el.remove(); });
