@@ -87,5 +87,6 @@ Knowledge that isn't in the repo, or is easy to miss. Read before changing code.
   - a solid fill, no stroke
   - sized at today's relative size, not stretched to fill the box
 - **Placement:** `.icon` is 1em square with `fill: currentColor` and `vertical-align: -0.125em`, and centers in flex containers. Never position a single icon by hand; if one looks off, fix the container's geometry (the header buttons were moved to `top: 10px`, centered in the 60px header).
-- **States:** checkboxes and the Online/Offline switch hold one icon per state, and CSS shows the right one by attribute. The color swatch tick is the check icon as a CSS mask.
+- **States:** checkboxes, the Online/Offline switch and the Recent notepads plus/minus hold one icon per state, and CSS shows the right one by attribute or class. Each color swatch holds the check icon, shown on the active one.
+- **Everything icon-like comes from the sprite:** no CSS-drawn shapes, no symbol characters (▾, ✕) and no copied paths. If something is missing, add a symbol to the standard. `plus-bold` and `minus-bold` match the weight of the close ✕; `caret-down` and `caret-up` are used on a long note's More and Less.
 - **Before and after:** the 7.2.0 conversion was checked screen by screen against screenshots of the font version, in all four themes, on phone, desktop and landscape.

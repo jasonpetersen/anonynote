@@ -669,6 +669,7 @@ function _ppBuildPopup() {
 		let sw = document.createElement('button');
 		sw.type = 'button';
 		sw.className = 'pp-swatch';
+		sw.innerHTML = icon('check');// shown on the active swatch (CSS)
 		sw.style.backgroundColor = `var(--color-${i})`;
 		sw.setAttribute('data-color-id', i);
 		sw.addEventListener('click', function(e) {
@@ -2683,7 +2684,7 @@ function rowBuilder(thisLocalId, thisRemoteId, thisColor, thisChecked, thisNote)
 		'	</div>',
 		'	<div class="col-4">',
 		`		<div class="note break-word">${noteContent}</div>`,
-		`		<button type="button" class="note-more" aria-expanded="false"><span class="note-more-label">${locale.notepad.note_more} ▾</span><span class="note-less-label">${locale.notepad.note_less} ▴</span></button>`,
+		`		<button type="button" class="note-more" aria-expanded="false"><span class="note-more-label">${locale.notepad.note_more} ${icon('caret-down')}</span><span class="note-less-label">${locale.notepad.note_less} ${icon('caret-up')}</span></button>`,
 		'	</div>',
 		... clipboardAccess ? [`	<button class="copy-button" aria-label="${locale.notepad.note_copy}" title="${locale.notepad.note_copy}">${icon('copy')}</button>`] : [],
 		'</div>'
@@ -3168,7 +3169,7 @@ document.addEventListener('DOMContentLoaded', function() { _appReadyPromise.then
 	document.querySelector('#notepad-input-label .label-text').innerHTML = locale.app.input_label;
 	document.getElementById('notepad-input-info-button').title = locale.app.info;
 	document.querySelector('#recent-notepads-label .label-text').textContent = locale.app.recent_label;
-	document.getElementById('recent-notepads-button').textContent = locale.app.recent;
+	document.getElementById('recent-notepads-label').textContent = locale.app.recent;
 	// inject settings gear button immediately before #menu-button
 	let _settingsBtn = document.createElement('button');
 	_settingsBtn.id = 'settings-button';

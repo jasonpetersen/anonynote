@@ -666,28 +666,30 @@ body[data-offline-mode="2"] #header #app-header-wrapper #icon-status {
 	border-radius: var(--radius);
 }
 
-/* plus and minus signs, drawn rather than typed so they're centered whatever the font; in line with the rows' X buttons */
-#recent-notepads-button:after {
-	content: '';
+/* the plus and minus (icons.svg): 19.5px draws them 13px across with 3px bars, the weight of the rows' X buttons,
+   and right: 17.75px puts the shape's edge 21px in, in line with those buttons */
+#recent-notepads-button .icon {
 	position: absolute;
 	top: 0;
 	bottom: 0;
-	right: 21px;
-	width: 13px;
-	height: 13px;
+	right: 17.75px;
 	margin: auto 0;
-	background:
-		linear-gradient(var(--text-inv), var(--text-inv)) center / 13px 3px no-repeat,
-		linear-gradient(var(--text-inv), var(--text-inv)) center / 3px 13px no-repeat;
+	font-size: 19.5px;
+	color: var(--text-inv);
+}
+
+#recent-notepads-button .icon-minus-bold,
+#recent-notepads-button.active .icon-plus-bold {
+	display: none;
+}
+
+#recent-notepads-button.active .icon-minus-bold {
+	display: inline-block;
 }
 
 #recent-notepads-button.active {
 	border-bottom-left-radius: 0;
 	border-bottom-right-radius: 0;
-}
-
-#recent-notepads-button.active:after {
-	background-size: 13px 3px, 0 0;
 }
 
 #recent-notepads {
@@ -2089,19 +2091,18 @@ body.noscroll #sticky-buttons {
 	background-image: none;
 }
 
-.pp-swatch.active::after {
-	content: "";
+.pp-swatch .icon {
+	display: none;
 	position: absolute;
-	top: 50%;
-	left: 50%;
-	width: 25px;
-	height: 25px;
-	transform: translate(-50%, -50%);
-	display: block;
+	inset: 0;
+	margin: auto;
+	font-size: 25px;
+	color: var(--text-default);
 	pointer-events: none;
-	background-color: var(--text-default);/* the check icon (icons.svg), cut out of the text color */
-	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M22.38 7.14Q22.38 7.39 22.29 7.64Q22.2 7.89 22.01 8.05L10.48 19.58Q10.31 19.75 10.07 19.85Q9.82 19.96 9.59 19.96Q9.33 19.96 9.08 19.85Q8.84 19.75 8.67 19.58L1.99 12.9Q1.8 12.71 1.71 12.48Q1.62 12.25 1.62 11.99Q1.62 11.75 1.71 11.51Q1.8 11.26 1.99 11.07L3.82 9.27Q4.01 9.08 4.24 8.99Q4.48 8.89 4.73 8.89Q4.97 8.89 5.21 8.99Q5.46 9.08 5.65 9.27L9.59 13.21L18.35 4.42Q18.54 4.23 18.79 4.14Q19.03 4.04 19.27 4.04Q19.52 4.04 19.76 4.14Q19.99 4.23 20.18 4.42L22.01 6.25Q22.2 6.41 22.29 6.66Q22.38 6.9 22.38 7.14Z'/%3E%3C/svg%3E") center / contain no-repeat;
-	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M22.38 7.14Q22.38 7.39 22.29 7.64Q22.2 7.89 22.01 8.05L10.48 19.58Q10.31 19.75 10.07 19.85Q9.82 19.96 9.59 19.96Q9.33 19.96 9.08 19.85Q8.84 19.75 8.67 19.58L1.99 12.9Q1.8 12.71 1.71 12.48Q1.62 12.25 1.62 11.99Q1.62 11.75 1.71 11.51Q1.8 11.26 1.99 11.07L3.82 9.27Q4.01 9.08 4.24 8.99Q4.48 8.89 4.73 8.89Q4.97 8.89 5.21 8.99Q5.46 9.08 5.65 9.27L9.59 13.21L18.35 4.42Q18.54 4.23 18.79 4.14Q19.03 4.04 19.27 4.04Q19.52 4.04 19.76 4.14Q19.99 4.23 20.18 4.42L22.01 6.25Q22.2 6.41 22.29 6.66Q22.38 6.9 22.38 7.14Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.pp-swatch.active .icon {
+	display: block;
 }
 
 /* PRIMER TOOLTIPS v2.7.0 */
