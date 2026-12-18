@@ -999,6 +999,10 @@ body.noscroll #menu-button {
 /* Circle sized button styles */
 
 .button.circle {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	vertical-align: middle;
 	padding: 0;
 	border-radius: 50%;
 }

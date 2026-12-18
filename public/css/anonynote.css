@@ -106,7 +106,7 @@ body[data-theme="3"] {/* THEME 3 (HIGH CONTRAST): deep hues, white text at least
 	gap: 8px;
 	min-width: 0;
 	height: 60px;
-	font-size: 16px;
+	font-size: 18px;
 	letter-spacing: 0.03em;
 	white-space: nowrap;
 	color: var(--text-header);
@@ -135,7 +135,16 @@ body[data-offline-mode="2"] #header #app-header-wrapper #offline-button #offline
 }
 
 #header #app-header-wrapper #offline-button .icon {
-	font-size: 30px;
+	font-size: 40px;/* the switch's shape is as tall as the menu bars */
+}
+
+@media screen and (max-width: 359px) {/* the smallest phones: room for the longest word (Greek) beside the sync indicator */
+	#header #app-header-wrapper #offline-button {
+		font-size: 16px;
+	}
+	#header #app-header-wrapper #offline-button .icon {
+		font-size: 30px;
+	}
 }
 
 #header #app-header-wrapper #offline-button .icon-toggle-off,
@@ -950,6 +959,9 @@ body[data-web-app="1"] #recent-notepads-wrapper {
 }
 
 #quick-add-button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
 	border-radius: 0 var(--radius) var(--radius) 0;
 }
 
@@ -1153,7 +1165,7 @@ body[data-web-app="1"] #recent-notepads-wrapper {
 		min-width: 50px;
 	}
 	#notepad-table .col-2 .expand-button {
-		display: inline;
+		display: inline-flex;
 	}
 	#notepad-table .col-2 .note-tool-btns {
 		display: none;
