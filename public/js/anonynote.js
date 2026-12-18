@@ -2066,16 +2066,15 @@ function fillNotepadDesc() {
 		_ndta.style.height = 'auto';
 		_ndta.style.height = _ndta.scrollHeight + 'px';
 	}
-	if (typeof catalog[notepadIdLocal]["npdesc"] !== 'undefined') {
-		_ndta.value = catalog[notepadIdLocal]["npdesc"];
-		let _ro = new ResizeObserver(function() {
-			if (_ndta.offsetHeight > 0) {
-				resizeDesc();
-				_ro.disconnect();
-			}
-		});
-		_ro.observe(_ndta);
-	}
+	if (typeof catalog[notepadIdLocal]["npdesc"] !== 'undefined') _ndta.value = catalog[notepadIdLocal]["npdesc"];
+	// fit the height whenever the width changes (first layout, window resize, the font size step at 480px): the text
+	// rewraps or resizes, and a height measured once would leave a gap below it or cut it off
+	let _ndWidth = 0;
+	new ResizeObserver(function() {
+		if (_ndta.offsetWidth === _ndWidth || _ndta.offsetHeight === 0) return;
+		_ndWidth = _ndta.offsetWidth;
+		resizeDesc();
+	}).observe(_ndta);
 	_ndta.addEventListener('input', resizeDesc);
 	_ndta.addEventListener('keydown', function(e) {
 		if (e.key === "Enter") {
