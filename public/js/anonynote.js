@@ -978,12 +978,18 @@ function splashHandler(toggle) {
 	}
 }
 
+// The browser and status bars (theme-color) take the current theme's header color.
+function themeColorSync() {
+	let meta = document.querySelector('meta[name="theme-color"]');
+	let color = getComputedStyle(document.body).getPropertyValue('--primary').trim();
+	if (meta && color) meta.setAttribute('content', color);
+}
+
 // The splash screen's exit: an eraser rubbing out the blue in streaky back-and-forth sweeps, top to bottom, over a second.
 // The app underneath takes taps from the first moment. With Reduce Motion on, a short fade instead.
 // The spinner only appears after half a second (inline CSS in index.html); once it has, it stays at least half a second,
 // so it can never flash. Before 7.2.0 the splash simply vanished, which on a fast launch was a distracting blink.
 const SPLASH_ERASE_MS = 1000;
-const SPLASH_BLUE = '#0099cc';// the splash's background, from the inline CSS in index.html
 let splashOutroRun = null;
 function splashOutro() {
 	const _splash = document.getElementById('splash');
@@ -1020,7 +1026,7 @@ function splashErase(_splash, run, finish) {
 	cv.width = Math.ceil(W * dpr); cv.height = Math.ceil(H * dpr);
 	const ctx = cv.getContext('2d');
 	ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-	ctx.fillStyle = SPLASH_BLUE;
+	ctx.fillStyle = getComputedStyle(_splash).backgroundColor;// the theme's color (set before first paint, in index.html)
 	ctx.fillRect(0, 0, W, H);
 	_splash.appendChild(cv);
 	_splash.style.backgroundColor = 'transparent';// the canvas is the blue now
@@ -3064,6 +3070,7 @@ function settingsSetTheme(id) {
 	currentTheme = id;
 	localStorage.setItem('_theme', String(currentTheme));
 	document.body.setAttribute('data-theme', currentTheme);
+	themeColorSync();
 }
 
 // turn the home page's recent notepads list on or off, without reload
@@ -3112,6 +3119,7 @@ document.addEventListener('DOMContentLoaded', function() { _appReadyPromise.then
 	await moveReceive();
 	// apply the current theme to the body tag
 	document.body.setAttribute('data-theme', currentTheme);
+	themeColorSync();
 	// refresh language cookie so PHP renders correctly on next page load
 	document.cookie = `lang=${langCode}; max-age=${60*60*24*365}; path=/; SameSite=Lax`;
 	// update all PHP-rendered locale strings from the JS locale (cookie may not have existed on this load)

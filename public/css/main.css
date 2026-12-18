@@ -17,7 +17,7 @@
 /* CSS VARIABLES */
 
 :root {/* THEME 0 (LIGHT) */
-	--primary: #0099cc;
+	--primary: #0099cc;/* each theme's --primary is also listed in the inline script at the top of src/pages/html/index.html */
 	--bg-page: #f1f4f9;
 	--bg-page-inv: #282828;
 	--bg-input: #ffffff;
