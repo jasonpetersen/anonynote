@@ -3197,7 +3197,8 @@ document.addEventListener('DOMContentLoaded', function() { _appReadyPromise.then
 	document.querySelector('#notepad-input-label .label-text').innerHTML = locale.app.input_label;
 	document.getElementById('notepad-input-info-button').title = locale.app.info;
 	document.querySelector('#recent-notepads-label .label-text').textContent = locale.app.recent_label;
-	document.getElementById('recent-notepads-label').textContent = locale.app.recent;
+	let _recentText = document.querySelector('#recent-notepads-button > span');// by position, not id: a cached page from another version must still launch
+	if (_recentText) _recentText.textContent = locale.app.recent;
 	// the settings gear, in the header beside the menu button
 	let _settingsBtn = document.createElement('button');
 	_settingsBtn.id = 'settings-button';

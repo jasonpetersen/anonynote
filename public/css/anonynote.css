@@ -113,7 +113,6 @@ body[data-theme="3"] {/* THEME 3 (HIGH CONTRAST): deep hues, white text at least
 	height: 60px;
 	font-size: 18px;
 	letter-spacing: 0.03em;
-	white-space: nowrap;
 	color: var(--text-header);
 }
 
@@ -121,10 +120,17 @@ body[data-theme="3"] {/* THEME 3 (HIGH CONTRAST): deep hues, white text at least
 	color: color-mix(in srgb, var(--text-header) 50%, transparent);
 }
 
-#header #app-header-wrapper #offline-button #offline-button-label {
+#header #app-header-wrapper #offline-button #offline-button-label {/* text too long for one line wraps onto a second; only past two lines is it cut off with an ellipsis */
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
 	min-width: 0;
 	overflow: hidden;
-	text-overflow: ellipsis;
+	overflow-wrap: break-word;
+	white-space: normal;
+	text-align: left;
+	line-height: 1.2;
 }
 
 #header #app-header-wrapper #offline-button #offline-button-label #online-text,
@@ -141,15 +147,6 @@ body[data-offline-mode="2"] #header #app-header-wrapper #offline-button #offline
 
 #header #app-header-wrapper #offline-button .icon {
 	font-size: 40px;/* the switch's shape is as tall as the menu bars */
-}
-
-@media screen and (max-width: 359px) {/* the smallest phones: room for the longest word (Greek) beside the sync indicator */
-	#header #app-header-wrapper #offline-button {
-		font-size: 16px;
-	}
-	#header #app-header-wrapper #offline-button .icon {
-		font-size: 30px;
-	}
 }
 
 #header #app-header-wrapper #offline-button .icon-toggle-off,

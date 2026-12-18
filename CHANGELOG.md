@@ -5,6 +5,11 @@ Anonynote's release history, newest first. Versions from 5.0.15 onward are in th
 ## Version 7
 The server side was rewritten for a move from traditional hosting to Cloudflare: PHP was replaced with JavaScript running on Cloudflare Workers, and MySQL with SQLite (Cloudflare D1). Syncing between device and server was rebuilt so that no change is lost.
 
+### 7.2.2 (2026-12-18)
+- The line above the Recent notepads button in the installed app reads "Or select a recently opened notepad" again, in every language. Since 7.2.0 it repeated the button's own text: the two shared an id, so the button's text was written over the line above it.
+- The Online/Offline switch keeps its size on the narrowest phones (below 360px), where it and its text used to shrink.
+- Online/Offline text too long for one line wraps onto a second instead of being cut off at the end of the first. Among today's languages only Greek needs it, at 320px; it leaves room for longer translations.
+
 ### 7.2.1 (2026-12-17)
 - Opening a notepad puts the keyboard focus on the notepad itself, and at launch the app holds it there until you first click, tap or type. Something outside the app (seen in one Chrome profile, on one notepad) was placing the text cursor in the notepad description at launch; the app now decides where focus goes instead of leaving it to chance.
 
