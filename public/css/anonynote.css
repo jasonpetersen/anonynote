@@ -2304,6 +2304,10 @@ body[data-theme="3"] #sticky-buttons-expand-group button {
 	opacity: 1;/* no half-strength icons */
 }
 
+.no-touchevents body[data-theme="3"] #sticky-buttons-expand-group button:hover {
+	color: #cccccc;/* full strength already, so hover goes gray like the other white buttons */
+}
+
 body[data-theme="3"] .note-row .note a:link,
 body[data-theme="3"] .note-row .note a:visited,
 body[data-theme="3"] .note-row .note a:active {
