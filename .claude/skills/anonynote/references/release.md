@@ -5,6 +5,7 @@ release: ask once, after staging has been checked.
 
 ## 1. Prepare
 1. Pre-flight `READY`.
+   - Review `references/compatibility.md`: add anything this release keeps for older versions; propose retiring any item whose condition is met (only with the user's OK).
 2. Bump `APP_VERSION` in `src/version.js` (X.Y.Z). It busts the browser cache for CSS/JS (`?v=`) and names the service
    worker's caches, so any change to `public/` or the pages **must** bump it, or visitors keep the old files.
 3. Schema changes go in a new numbered file in `migrations/`. Apply locally: `npx wrangler d1 migrations apply anonynote --local`.

@@ -35,6 +35,7 @@ production is running something that isn't in the repo.
 
 ## 2. The work
 
+- Anything kept only for older versions of the app goes in `references/compatibility.md`, with its retirement condition.
 - Read `references/project-notes.md` before changing code: the platform limits, the sync design, known browser bugs
   and how things are tested.
 - Make changes in the repo folder; run `python3 tools/worker_tests.py` for anything touching the Worker or API.

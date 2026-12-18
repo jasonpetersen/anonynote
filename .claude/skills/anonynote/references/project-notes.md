@@ -21,9 +21,8 @@ Knowledge that isn't in the repo, or is easy to miss. Read before changing code.
   keeps failing alone is moved to the back of the queue. Field-level merge, last arrival wins. Receipt IDs (`cid`)
   make retries safe. A notepad name taken on the server gets a numbered name (`src/lib/names.js`) and a modal tells
   the user. Web Locks keep one sender across tabs.
-- **Legacy endpoints** (`src/api/sync-legacy.js` and the per-action endpoints in `src/index.js` `LEGACY`): kept for
-  front ends cached from 6.x. Each call is logged as `legacy_endpoint`. Planned retirement: around **March 2027**,
-  once the logs show no calls.
+- **Code kept for older versions** (the legacy endpoints, the 6.x data upgrade, the .org domain and others) is listed in
+  `references/compatibility.md`, with when each can go. Add to it whenever something is kept for older versions.
 - **Launch is device-first (7.2.0):** the app opens without waiting for `/api/is-connected`; its answer is applied when it comes (`connApply`). A notepad on the device renders from IndexedDB at once and `notepadRefreshQuietly` fetches the server copy behind it, redrawing only when something changed and the user isn't busy (`notepadBusy`). A server copy requested before a local change (`localEdits` in sync.js) is discarded and fetched again: merging it would drop a note created and sent meanwhile. Only browser tabs on the old domain wait for the check (`waitForServer`). Test slow answers with Chrome DevTools Protocol `Fetch` at the response stage: delaying the request only makes the server's copy newer.
 - **Connectivity:** `/api/is-connected` runs `SELECT 1` and answers 503 if D1 is down, so a database outage puts the
   app in Offline Mode. The reconnect loop (`reconnectStart` etc. in `public/js/anonynote.js`) backs off 5 s → 60 s and
