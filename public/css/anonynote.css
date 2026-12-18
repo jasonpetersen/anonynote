@@ -2391,3 +2391,19 @@ body[data-theme="3"] #note-text {
 	box-shadow: none;
 	background-clip: padding-box;
 }
+
+/* Icon-only buttons center their icon with flexbox, never on a text baseline (which leaves it 1-2px off) */
+#notepad-table #notepad-header #color-change-all-button,
+#notepad-table #notepad-header #check-all-button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.button.empty.checkbox {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	vertical-align: middle;
+	height: 46px;/* the height its text line gave it */
+}
