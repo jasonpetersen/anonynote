@@ -25,7 +25,7 @@
     "TURNSTILE_SITE_KEY": "0x4AAAAAAGxNMTgxR9Lpo02I",
     "PRIMARY_ORIGIN": "https://anonynote.app",
     "LEGACY_ORIGIN": "https://anonynote.org",
-    "MOVE": "0"
+    "MOVE": "1"
   },
   // Static files are served straight from public/ (not counted as Worker requests); unmatched paths run the Worker.
   "assets": {
