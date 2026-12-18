@@ -787,17 +787,30 @@ apiFetch({
 	}
 });
 
-Promise.race([// document hold release #2: wait for Google Fonts to load, or bail after 3 seconds
-	document.fonts.ready,
+// Stylesheets load without holding up the first paint (see index.html), so the splash shows at once. Has this one been applied?
+function stylesheetApplied(link) {
+	return !!link && link.rel === 'stylesheet' && !!link.sheet;
+}
+
+// document hold release #2: wait for the Google Fonts stylesheet and the font itself, or bail after 3 seconds (the text
+// then shows in a fallback font until it arrives)
+Promise.race([
+	new Promise(function(resolve) {
+		let fontCheck = setInterval(function() {
+			if (!stylesheetApplied(document.getElementById('font-css'))) return;
+			clearInterval(fontCheck);
+			Promise.all(['400 1em', '700 1em'].map(function(f) { return document.fonts.load(`${f} "Atkinson Hyperlegible Next"`); })).then(resolve, resolve);
+		}, 50);
+	}),
 	new Promise(function(resolve) { setTimeout(resolve, 3000); })
 ]).then(function() { holdRelease(); });
 
-let cssCheck = setInterval(function(){// document hold release #3: CSS is being loaded asynchronously on the index.php page; wait for the presence of one of its styles to confirm it's ready
-	if (getComputedStyle(document.querySelector(':root')).getPropertyValue('--color-0') != "") {
+let cssCheck = setInterval(function(){// document hold release #3: wait for all of the app's own stylesheets
+	if (Array.from(document.querySelectorAll('link.app-css')).every(stylesheetApplied)) {
 		holdRelease();
 		clearInterval(cssCheck);
 	}
-}, 250);
+}, 50);
 
 // set core application variables necessary for launch; depends upon an array of circumstances, including URL, offline state, and more
 function prepLaunchState() {
@@ -2976,6 +2989,8 @@ document.addEventListener('DOMContentLoaded', function() { _appReadyPromise.then
 		if (w > 0) notesMeasureSoon();
 	}).observe(document.getElementById('notepad'));
 	if (document.fonts && document.fonts.ready) document.fonts.ready.then(notesMeasureSoon);
+	// the web font can arrive after launch (it loads separately, with a 3-second limit): measure again whenever a font loads
+	if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', notesMeasureSoon);
 	// define the onclick actions for all the buttons on the notes
 	// these events are binded to document; they are not binded to any particular note and hence do not need to be called again
 	document.addEventListener('click', function(e) {

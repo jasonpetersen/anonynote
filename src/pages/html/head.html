@@ -6,7 +6,9 @@
 		<meta name="author" content="Jason Petersen">
 		<link rel="preconnect" href="https://fonts.googleapis.com">
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,200..800;1,200..800&display=swap">
+		<!-- loaded without holding up the first paint: text shows in a fallback font until it arrives (the app page waits for it behind the splash) -->
+		<link id="font-css" rel="preload" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,200..800;1,200..800&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
+		<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,200..800;1,200..800&display=swap"></noscript>
 		<link rel="canonical" href="{{canonical}}">
 		<meta property="og:title" content="{{title}}">
 		<meta property="og:description" content="{{desc}}">
