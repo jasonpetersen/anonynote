@@ -99,9 +99,16 @@ body[data-theme="3"] {/* THEME 3 (HIGH CONTRAST): deep hues, white text at least
 	color: #fff;
 }
 
+/* Online/Offline: a small switch with the word beside it, one size for every language. The switch is on (filled) when online. */
 #header #app-header-wrapper #offline-button {
-	position: relative;
-	margin-bottom: 0.2em;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	height: 60px;
+	font-size: 16px;
+	letter-spacing: 0.03em;
+	white-space: nowrap;
 	color: var(--text-header);
 }
 
@@ -110,53 +117,15 @@ body[data-theme="3"] {/* THEME 3 (HIGH CONTRAST): deep hues, white text at least
 }
 
 #header #app-header-wrapper #offline-button #offline-button-label {
-	display: flex;
-	flex-direction: row;
-	align-items: center;
-	justify-content: center;
-	position: absolute;
-	top: 15px;
-	left: 36px;
-	width: 68px;
-	height: 30px;
-	line-height: 1em;
-	letter-spacing: 0.1em;
-	font-feature-settings: "liga" 0;
-	container-type: inline-size;
-}
-
-#header #app-header-wrapper #offline-button #offline-button-label #online-text,
-#header #app-header-wrapper #offline-button #offline-button-label #offline-text {
-	font-size: 24cqw;
-	word-break: break-word;
-	overflow-wrap: break-word;
-	white-space: normal;
-}
-
-html[lang="es-MX"] #header #app-header-wrapper #offline-button #offline-button-label #online-text,
-html[lang="es-MX"] #header #app-header-wrapper #offline-button #offline-button-label #offline-text {
-	font-size: 19cqw;
-}
-
-html[lang="el-GR"] #header #app-header-wrapper #offline-button #offline-button-label #online-text,
-html[lang="el-GR"] #header #app-header-wrapper #offline-button #offline-button-label #offline-text {
-	font-size: 16cqw;
-}
-
-html[lang="hi-IN"] #header #app-header-wrapper #offline-button #offline-button-label #online-text,
-html[lang="hi-IN"] #header #app-header-wrapper #offline-button #offline-button-label #offline-text {
-	font-size: 22cqw;
-}
-
-html[lang="ja-JP"] #header #app-header-wrapper #offline-button #offline-button-label #online-text,
-html[lang="ja-JP"] #header #app-header-wrapper #offline-button #offline-button-label #offline-text {
-	font-size: 17cqw;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 
 #header #app-header-wrapper #offline-button #offline-button-label #online-text,
 body[data-offline-mode="1"] #header #app-header-wrapper #offline-button #offline-button-label #offline-text,
 body[data-offline-mode="2"] #header #app-header-wrapper #offline-button #offline-button-label #offline-text {
-	display: block;
+	display: inline;
 }
 
 #header #app-header-wrapper #offline-button #offline-button-label #offline-text,
@@ -165,24 +134,18 @@ body[data-offline-mode="2"] #header #app-header-wrapper #offline-button #offline
 	display: none;
 }
 
-body[data-offline-mode="1"] #header #app-header-wrapper #offline-button #offline-button-label,
-body[data-offline-mode="2"] #header #app-header-wrapper #offline-button #offline-button-label {
-	left: 12px;
-	color: var(--primary);
-}
-
 #header #app-header-wrapper #offline-button .icon {
-	font-size: 2.3em;
+	font-size: 30px;
 }
 
-#header #app-header-wrapper #offline-button .icon-switch-on,
-body[data-offline-mode="1"] #header #app-header-wrapper #offline-button .icon-switch-off,
-body[data-offline-mode="2"] #header #app-header-wrapper #offline-button .icon-switch-off {
+#header #app-header-wrapper #offline-button .icon-toggle-off,
+body[data-offline-mode="1"] #header #app-header-wrapper #offline-button .icon-toggle-on,
+body[data-offline-mode="2"] #header #app-header-wrapper #offline-button .icon-toggle-on {
 	display: none;
 }
 
-body[data-offline-mode="1"] #header #app-header-wrapper #offline-button .icon-switch-on,
-body[data-offline-mode="2"] #header #app-header-wrapper #offline-button .icon-switch-on {
+body[data-offline-mode="1"] #header #app-header-wrapper #offline-button .icon-toggle-off,
+body[data-offline-mode="2"] #header #app-header-wrapper #offline-button .icon-toggle-off {
 	display: inline-block;
 }
 
@@ -197,8 +160,9 @@ body[data-offline-mode="3"] #header #app-header-wrapper #offline-button {
 	flex-direction: row;
 	align-items: center;
 	justify-content: center;
-	font-size: 3em;
-	width: 45px;
+	flex-shrink: 0;
+	font-size: 34px;/* no state's shape is taller than the gear's */
+	width: 36px;
 	height: 60px;
 	-webkit-transform: scale(0);
 	-moz-transform: scale(0);

@@ -82,11 +82,12 @@ Knowledge that isn't in the repo, or is easy to miss. Read before changing code.
 - **Markup:** use `icon('trash')` in JavaScript (main.js); add a class with `icon('x', 'cls')`; change an existing icon with `iconSet(el, 'name')`. In templates, write `<svg class="icon icon-trash" aria-hidden="true"><use href="#i-trash"></use></svg>`.
 - **Symbol ids start with `i-`.** Plain ids collided with page ids (`#menu`, `#home`) and broke the app.
 - **The standard for new icons:**
-  - a 24-high viewBox, 24×24 unless the shape is wide (the switches are 88×24, the toggles 29×24)
+  - a 24-high viewBox, 24×24 unless the shape is wide (the toggles are 29×24)
   - the shape centered both ways in its box
   - a solid fill, no stroke
   - sized at today's relative size, not stretched to fill the box
 - **Placement:** `.icon` is 1em square with `fill: currentColor` and `vertical-align: -0.125em`, and centers in flex containers. Never position a single icon by hand; if one looks off, fix the container's geometry (the header buttons were moved to `top: 10px`, centered in the 60px header).
-- **States:** checkboxes, the Online/Offline switch and the Recent notepads plus/minus hold one icon per state, and CSS shows the right one by attribute or class. Each color swatch holds the check icon, shown on the active one.
+- **States:** checkboxes, the Online/Offline switch (the Settings toggle, on = online) and the Recent notepads plus/minus hold one icon per state, and CSS shows the right one by attribute or class. Each color swatch holds the check icon, shown on the active one.
 - **Everything icon-like comes from the sprite:** no CSS-drawn shapes, no symbol characters (▾, ✕) and no copied paths. If something is missing, add a symbol to the standard. `plus-bold` and `minus-bold` match the weight of the close ✕; `caret-down` and `caret-up` are used on a long note's More and Less.
+- **Sync indicator (`statusIndicator`):** 34px, so no state is taller than the gear. `process` shows the spinner only after `STATUS_SPIN_DELAY` (500 ms); `success` shows the check for `STATUS_CHECK_MS` (1.5 s); `error` keeps the warning up until the next success. `success`/`error` with no action under way and nothing showing do nothing (launch calls `success`). Spinning and scaling stay under Reduce Motion: they're small and the spinner carries meaning (the user's call, 7.2.0).
 - **Before and after:** the 7.2.0 conversion was checked screen by screen against screenshots of the font version, in all four themes, on phone, desktop and landscape.

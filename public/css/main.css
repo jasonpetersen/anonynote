@@ -1352,11 +1352,6 @@ body.noscroll #menu-button {
 	width: calc(29em / 24);/* the wide shapes keep their proportions: see their viewBox in icons.svg */
 }
 
-.icon-switch-on,
-.icon-switch-off {
-	width: calc(88em / 24);
-}
-
 .icon-spin {
 	animation: icon-spin 2s infinite linear;
 }

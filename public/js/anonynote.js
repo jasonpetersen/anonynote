@@ -66,8 +66,10 @@ let editDomId;// holds the domID of the note currently open in the edit screen
 let modalScroll;// holds notepad scroll position when toggling the modal window
 let modalForce = false;// boolean; set to true to prevent escaping and clicking to turn off the modal window
 let touchStatus, touchTime, touchCoorStart, touchCoorMove, touchId;// variables that hold data on the most recent touch event
-let statusQueue = 0;// number; increments up and down for actions triggering the status icon
-let statusComplete = 1;// boolean (1 or 0); indicates whether the statusQueue is clear or not
+let statusComplete = 1;// boolean (1 or 0); 0 while an action is in progress
+let statusTimer = 0;// the status indicator's pending spinner or hide
+const STATUS_SPIN_DELAY = 500;// ms before the spinner shows: quick saves go straight to the check
+const STATUS_CHECK_MS = 1500;// how long the check stays
 
 let npLaunchFail;// boolean; set to true if there was a failed attempt to launch directly to a notepad page
 let appLoc = "home";// holds the current application location (home, notepad, or edit); "home" by default
@@ -1116,26 +1118,33 @@ function splashErase(_splash, run, finish) {
 
 //** STATUS & INDICATORS **//
 
-// update menu bar status indicator icon
+// update menu bar status indicator icon: the spinner only for actions slower than STATUS_SPIN_DELAY, the check
+// briefly after, and the warning until the next success
 function statusIndicator(toggle) {
 	let _si = document.getElementById('icon-status');
 	let _sii = _si.querySelector('.icon');
+	let active = statusComplete === 0 || animShown(_si, 'display');// an action was under way, or the indicator is up
+	window.clearTimeout(statusTimer);
 	switch (toggle) {
 		case "process":
-			statusQueue++;
 			statusComplete = 0;
-			iconSet(_sii, 'refresh', 'icon-spin');
-			statusIconToggle(true);
+			statusTimer = window.setTimeout(function() {
+				iconSet(_sii, 'refresh', 'icon-spin');
+				statusIconToggle(true);
+			}, STATUS_SPIN_DELAY);
 			break;
 		case "success":
 			statusComplete = 1;
+			if (!active) break;
 			iconSet(_sii, 'check');
-			hideIndicator(statusQueue);
+			statusIconToggle(true);
+			statusTimer = window.setTimeout(function() { statusIconToggle(false); }, STATUS_CHECK_MS);
 			break;
 		case "error":
 			statusComplete = 1;
+			if (!active) break;
 			iconSet(_sii, 'warning');
-			hideIndicator(statusQueue);
+			statusIconToggle(true);
 			break;
 		case "hide":
 			statusComplete = 1;
@@ -1148,13 +1157,6 @@ function statusIndicator(toggle) {
 // scale the menu bar status indicator icon in or out
 function statusIconToggle(show) {
 	animToggle(document.getElementById('icon-status'), 'display', show, { transform: 'scale(0)' }, { transform: 'scale(1)' }, { duration: 200 });
-}
-
-// hide menu bar status indicator icon
-function hideIndicator(queueNum) {
-	window.setTimeout(function() {
-		if (statusQueue == queueNum) statusIconToggle(false);
-	}, 3000);
 }
 
 // display a popup message on screen bottom
