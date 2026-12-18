@@ -90,12 +90,17 @@ body[data-theme="3"] {/* THEME 3 (HIGH CONTRAST): deep hues, white text at least
 	display: none;
 }
 
+#app #header {
+	display: flex;
+}
+
 #app #header #app-header-wrapper {
-	display: inline-flex;
+	display: flex;
 	justify-content: space-between;
-	width: calc(100% - 140px);
+	box-sizing: border-box;
+	width: calc(100% - var(--edge) - 96px);/* ends 8px left of the gear */
 	height: 60px;/* MATCH HEADER HEIGHT ON MAIN.CSS */
-	padding-left: 20px;
+	padding-left: var(--edge);
 	color: #fff;
 }
 
@@ -275,9 +280,9 @@ body[data-offline-mode="2"] #header #app-header-wrapper #icon-status {
 /* SETTINGS MODAL */
 
 #settings-button {
-	position: fixed;
+	position: absolute;/* in #header */
 	top: 10px;/* centered in the 60px header */
-	right: 68px;
+	right: calc(var(--edge) + 48px);/* 8px left of the menu button */
 	display: flex;
 	justify-content: center;
 	align-items: center;
@@ -289,7 +294,6 @@ body[data-offline-mode="2"] #header #app-header-wrapper #icon-status {
 	height: 40px;
 	color: var(--text-header);
 	cursor: pointer;
-	z-index: var(--z-settings);
 }
 
 .no-touchevents #settings-button:hover {

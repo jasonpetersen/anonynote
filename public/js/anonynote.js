@@ -3172,7 +3172,7 @@ document.addEventListener('DOMContentLoaded', function() { _appReadyPromise.then
 	document.getElementById('notepad-input-info-button').title = locale.app.info;
 	document.querySelector('#recent-notepads-label .label-text').textContent = locale.app.recent_label;
 	document.getElementById('recent-notepads-label').textContent = locale.app.recent;
-	// inject settings gear button immediately before #menu-button
+	// the settings gear, in the header beside the menu button
 	let _settingsBtn = document.createElement('button');
 	_settingsBtn.id = 'settings-button';
 	_settingsBtn.type = 'button';
@@ -3180,7 +3180,7 @@ document.addEventListener('DOMContentLoaded', function() { _appReadyPromise.then
 	_settingsBtn.setAttribute('title', locale.header.settings);
 	_settingsBtn.innerHTML = icon('settings');
 	_settingsBtn.addEventListener('click', function() { settingsModal(); });
-	document.getElementById('menu-button').insertAdjacentElement('beforebegin', _settingsBtn);
+	document.getElementById('header').appendChild(_settingsBtn);
 	// prevent all form submits from reloading the page
 	document.addEventListener('submit', function(e) {
 		if (e.target.matches('form')) e.preventDefault();

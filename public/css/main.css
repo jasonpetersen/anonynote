@@ -3,15 +3,21 @@
    The splash screen's value is also in the inline CSS at the top of src/pages/html/index.html. */
 
 :root {
+	--edge: 10px;/* the page's left and right margin, matched by the header (#container, #menu-button, #app-header-wrapper) */
 	--z-floating: 2000;/* the floating ⋮ group and + button */
 	--z-header: 3000;
-	--z-settings: 3100;/* the gear, laid over the header */
 	--z-menu: 3200;
 	--z-menu-button: 3300;/* above the menu: it is also the ✕ that closes it */
 	--z-loading: 4000;/* the loading overlay: covers everything above while the app waits on the server */
 	--z-modal: 5000;
 	--z-popup: 6000;/* brief messages, never dimmed or hidden by a modal */
 	--z-splash: 9000;
+}
+
+@media screen and (min-width: 768px) {
+	:root {
+		--edge: 20px;
+	}
 }
 
 /* CSS VARIABLES */
@@ -512,7 +518,7 @@ body.noscroll #header {
 #menu-button {
 	position: fixed;
 	top: 10px;/* centered in the 60px header */
-	right: 20px;
+	right: var(--edge);
 	display: flex;
 	justify-content: center;
 	align-items: center;
