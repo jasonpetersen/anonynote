@@ -41,8 +41,6 @@ if (workbox) {
 		{ url: '/', revision: '{{v}}' },
 		{ url: '/index.php', revision: '{{v}}' },
 		{ url: '/site.webmanifest', revision: '{{v}}' },
-		{ url: '/fonts/icomoon.woff2', revision: '{{v}}' },
-		{ url: '/fonts/icomoon.woff', revision: '{{v}}' },
 		{ url: '/favicons/apple-touch-icon.png', revision: '{{v}}' },
 		{ url: '/favicons/favicon-96x96.png', revision: '{{v}}' },
 		{ url: '/favicons/favicon.ico', revision: '{{v}}' },

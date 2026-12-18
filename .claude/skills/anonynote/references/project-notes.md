@@ -75,3 +75,17 @@ Knowledge that isn't in the repo, or is easy to miss. Read before changing code.
 - Filter tool output for errors case-insensitively.
 - Cloudflare blocks Python's default User-Agent: set a custom one in scripts.
 - Never use `awk '/start/,/end/'` ranges on database dumps: they run on into user data.
+
+## Icons (since 7.2.0)
+
+- One inline SVG sprite, `src/pages/html/icons.svg`, inserted into every page by top.html (`{{icons}}`). There's no icon font or icon CSS file, and no extra request.
+- **Markup:** use `icon('trash')` in JavaScript (main.js); add a class with `icon('x', 'cls')`; change an existing icon with `iconSet(el, 'name')`. In templates, write `<svg class="icon icon-trash" aria-hidden="true"><use href="#i-trash"></use></svg>`.
+- **Symbol ids start with `i-`.** Plain ids collided with page ids (`#menu`, `#home`) and broke the app.
+- **The standard for new icons:**
+  - a 24-high viewBox, 24×24 unless the shape is wide (the switches are 88×24, the toggles 29×24)
+  - the shape centered both ways in its box
+  - a solid fill, no stroke
+  - sized at today's relative size, not stretched to fill the box
+- **Placement:** `.icon` is 1em square with `fill: currentColor` and `vertical-align: -0.125em`, and centers in flex containers. Never position a single icon by hand; if one looks off, fix the container's geometry (the header buttons were moved to `top: 10px`, centered in the 60px header).
+- **States:** checkboxes and the Online/Offline switch hold one icon per state, and CSS shows the right one by attribute. The color swatch tick is the check icon as a CSS mask.
+- **Before and after:** the 7.2.0 conversion was checked screen by screen against screenshots of the font version, in all four themes, on phone, desktop and landscape.

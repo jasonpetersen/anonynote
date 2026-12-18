@@ -997,7 +997,7 @@ function splashHandler(toggle) {
 			splashOutroRun = null;// stop an outro that may be running
 			document.body.classList.add("noscroll");
 			const _splash = document.getElementById('splash');
-			_splash.innerHTML = "<button type='button' class='button transparent' onclick='window.location.reload();'><svg class='error' width='1em' height='1em' viewBox='0 0 24 24' fill='currentColor' fill-rule='evenodd' aria-hidden='true'><path d='M12 2 1 21h22L12 2zm-1 7h2v6h-2V9zm0 8h2v2h-2v-2z'/></svg></button>";
+			_splash.innerHTML = "<button type='button' class='button transparent' onclick='window.location.reload();'>" + icon('warning', 'error') + "</button>";
 			_splash.style.display = '';
 			_splash.style.pointerEvents = '';
 			_splash.style.backgroundColor = '';
@@ -1118,27 +1118,27 @@ function splashErase(_splash, run, finish) {
 // update menu bar status indicator icon
 function statusIndicator(toggle) {
 	let _si = document.getElementById('icon-status');
-	let _sii = _si.querySelector('i');
+	let _sii = _si.querySelector('.icon');
 	switch (toggle) {
 		case "process":
 			statusQueue++;
 			statusComplete = 0;
-			_sii.className = 'fa fa-refresh fa-spin';
+			iconSet(_sii, 'refresh', 'icon-spin');
 			statusIconToggle(true);
 			break;
 		case "success":
 			statusComplete = 1;
-			_sii.className = 'fa fa-check';
+			iconSet(_sii, 'check');
 			hideIndicator(statusQueue);
 			break;
 		case "error":
 			statusComplete = 1;
-			_sii.className = 'fa fa-warning';
+			iconSet(_sii, 'warning');
 			hideIndicator(statusQueue);
 			break;
 		case "hide":
 			statusComplete = 1;
-			_sii.className = 'fa';
+			iconSet(_sii, null);
 			statusIconToggle(false);
 			break;
 	}
@@ -1167,7 +1167,7 @@ function popupMsg(popupTxt, optColor, duration, onDismiss) {
 	_ps.classList.remove('red', 'green', 'blue', 'yellow', 'sticky');
 	if (typeof optColor !== 'undefined') _ps.classList.add(optColor);
 	if (duration === null) {
-		document.getElementById('popup-msg').innerHTML = `${popupTxt}<i id="popup-dismiss" class="fa fa-times" title="${locale.general.close}" onclick="${dismissFn}"></i>`;
+		document.getElementById('popup-msg').innerHTML = popupTxt + icon('close', '', `id="popup-dismiss" role="button" aria-label="${locale.general.close}" onclick="${dismissFn}"`, locale.general.close);
 		_ps.classList.add('sticky');
 		popupToggle(true);
 	} else {
@@ -1444,7 +1444,7 @@ function buildRecentNotepads() {
 		_rn.insertAdjacentHTML('beforeend', [
 			'<div class="recent-row">',
 			`	<button type="button" class="button large full-width white recent-open" onclick="notepadIdLocal=${c.npidLocal};buildNotepad('forward');">${escapeHtml(c.npname)}</button>`,
-			`	<button type="button" class="recent-remove" aria-label="${locale.app.recent_remove}" title="${locale.app.recent_remove}" onclick="removeRecentModal(${c.npidLocal});"><i class="fa fa-times"></i></button>`,
+			`	<button type="button" class="recent-remove" aria-label="${locale.app.recent_remove}" title="${locale.app.recent_remove}" onclick="removeRecentModal(${c.npidLocal});">${icon('close')}</button>`,
 			'</div>'
 		].join("\n"));
 	});
@@ -1465,7 +1465,7 @@ function removeRecentModal(npid, warn) {
 	let question = strings.question.replace('{name}', function() { return escapeHtml(catalog[npid]["npname"]); });
 	let detail = (!warn) ? strings.detail : (catalog[npid]["nphash"] ? strings.unsynced : strings.unsaved);
 	let modalContent = [
-		`<i id="modal-close" class="fa fa-times" title="${locale.general.close}" onclick="modalToggle('off');"></i>`,
+		icon('close', '', `id="modal-close" role="button" aria-label="${locale.general.close}" onclick="modalToggle('off');"`, locale.general.close),
 		'<div class="row modal-window-wrapper-top">',
 		`	<p>${question}</p>`,
 		`	<p class="smaller">${detail}</p>`,
@@ -1693,27 +1693,27 @@ function buildNotepadRender(arg, scrPos, elem, hasNotes, allNotes) {
 		'	<div id="np-desc"></div>',
 		'	<div id="notepad-btns">',
 		`		<button id="home-button" type="button" class="button responsive" aria-label="${locale.notepad.home}" onclick="buildHome('backward');">`,
-		`			<i class="fa fa-home"></i><span> ${locale.notepad.home}</span>`,
+		`			${icon('home')}<span> ${locale.notepad.home}</span>`,
 		'		</button>',
 		`		<button id="delete-all-modal-button" type="button" class="button color red responsive" aria-label="${locale.notepad.delete_all}" onclick="deleteAllModal();">`,
-		`			<i class="fa fa-trash"></i><span> ${locale.notepad.delete_all}</span>`,
+		`			${icon('trash')}<span> ${locale.notepad.delete_all}</span>`,
 		'		</button>',
 		`		<button id="sort-modal-button" type="button" class="button color orange responsive" aria-label="${locale.notepad.sort}" onclick="sortModal();">`,
-		`			<i class="fa fa-sort"></i><span> ${locale.notepad.sort}</span>`,
+		`			${icon('sliders')}<span> ${locale.notepad.sort}</span>`,
 		'		</button>',
 		`		<button id="expand-all-button" type="button" class="button color accent responsive disabled" aria-label="${locale.notepad.expand_all}" title="${locale.notepad.expand_all}" onclick="notesExpandAll();">`,
-		`			<i class="fa fa-expand"></i><span class="expand-all-label"> ${locale.notepad.expand_all}</span>`,
+		`			${icon('expand')}<span class="expand-all-label"> ${locale.notepad.expand_all}</span>`,
 		'		</button>',
 		`		<button id="json-modal-button" type="button" class="button color blue responsive" aria-label="${locale.notepad.api}" onclick="apiModal();">`,
-		`			<i class="fa fa-code"></i><span> ${locale.notepad.api}</span>`,
+		`			${icon('code')}<span> ${locale.notepad.api}</span>`,
 		'		</button>',
 		`		<button id="refresh-button" type="button" class="button color green responsive" aria-label="${locale.notepad.refresh}" onclick="buildNotepad('refresh');">`,
-		`			<i class="fa fa-repeat"></i><span> ${locale.notepad.refresh}</span>`,
+		`			${icon('redo')}<span> ${locale.notepad.refresh}</span>`,
 		'		</button>',
 		'	</div>',
 		'	<div id="quick-add"><form>',
 		`		<input id="quick-add-input" type="text" aria-label="${locale.notepad.quick_add_placeholder}" placeholder="${locale.notepad.quick_add_placeholder}" onkeydown="return event.key!=='Enter';"/>`,
-		`		<button id="quick-add-button" type="submit" class="button color cyan square disabled" aria-label="${locale.notepad.quick_add_label}" onclick="quickAdd();"><i class="fa fa-enter"></i></button>`,
+		`		<button id="quick-add-button" type="submit" class="button color cyan square disabled" aria-label="${locale.notepad.quick_add_label}" onclick="quickAdd();">${icon('enter')}</button>`,
 		'	</form></div>',
 		'</div>'
 	].join("\n");
@@ -1989,12 +1989,12 @@ function notepadRoot(ntpdstate) {
 				'		<div class="col-1"></div>',
 				'		<div class="col-2">',
 				`			<button id="color-change-all-button" type="button" class="button empty palette color-selector" aria-label="${locale.notepad.change_colors}" title="${locale.notepad.change_colors}">`,
-				'				<i class="fa fa-palette"></i>',
+				'				' + icon('palette') + '',
 				'			</button>',
 				'		</div>',
 				'		<div class="col-3">',
 				`			<button id="check-all-button" type="button" class="button empty checkbox" aria-label="${locale.notepad.check_all}" title="${locale.notepad.check_all}" data-check-state="0" onclick="checkAllBox();">`,
-				'					<i class="fa fa-checkbox"></i>',
+				'					' + icon('box') + icon('box-checked') + icon('box-partial'),
 				'			</button>',
 				'		</div>',
 				'		<div class="col-4">',
@@ -2153,12 +2153,12 @@ function buildEdit(domID) {
 	let editContent = [
 		'<div id="color-selector-wrapper">',
 		'	<div id="edit-color-wrapper">',
-		`		<button type="button" class="button circle color-selector" id="edit-color-selector" aria-label="${locale.notepad.change_color}" title="${locale.notepad.change_color}"><i class="fa fa-palette"></i></button>`,
+		`		<button type="button" class="button circle color-selector" id="edit-color-selector" aria-label="${locale.notepad.change_color}" title="${locale.notepad.change_color}">${icon('palette')}</button>`,
 		`		<div class="h3">${locale.edit.pick}</div>`,
 		'	</div>',
 		'	<div id="edit-check-wrapper">',
 		`		<div class="h3" aria-hidden="true">${locale.notepad.check}</div>`,
-		`		<button type="button" class="button empty checkbox" id="edit-check" role="checkbox" aria-checked="${ntChecked ? 'true' : 'false'}" aria-label="${locale.notepad.check}" title="${locale.notepad.check}" onclick="editCheckToggle();"><i class="fa fa-checkbox"></i></button>`,
+		`		<button type="button" class="button empty checkbox" id="edit-check" role="checkbox" aria-checked="${ntChecked ? 'true' : 'false'}" aria-label="${locale.notepad.check}" title="${locale.notepad.check}" onclick="editCheckToggle();">${icon('box')}${icon('box-checked')}</button>`,
 		'	</div>',
 		'</div>',
 		'<form>',
@@ -2166,15 +2166,15 @@ function buildEdit(domID) {
 		'	<div id="note-edit-btns">',
 		'		<div>',
 		`			<button type="submit" class="button color green responsive" aria-label="${locale.general.save}" onclick="saveNote();">`,
-		`				<i class="fa fa-check"></i><span> ${locale.general.save}</span>`,
+		`				${icon('check')}<span> ${locale.general.save}</span>`,
 		'			</button>',
 		`			<button type="button" class="button responsive" aria-label="${locale.general.cancel}" onclick="returnToNotepad(npScroll);">`,
-		`				<i class="fa fa-arrow-down fa-rotate-90"></i><span> ${locale.general.cancel}</span>`,
+		`				${icon('arrow-left')}<span> ${locale.general.cancel}</span>`,
 		'			</button>',
 		'		</div>',
 		'		<div>',
 		`			<button type="button" class="button color red responsive" aria-label="${locale.general.delete}" onclick="deleteNoteOnEdit();">`,
-		`				<i class="fa fa-trash"></i><span> ${locale.general.delete}</span>`,
+		`				${icon('trash')}<span> ${locale.general.delete}</span>`,
 		'			</button>',
 		'		</div>',
 		'	</div>',
@@ -2344,7 +2344,7 @@ function deleteNoteModal(domID) {
 	let firstLine = String(notepads[notepadIdLocal][thisLocalId]["text"]).split("\n").map(function(l) { return l.trim(); }).find(function(l) { return l !== ""; }) || "";
 	let excerpt = (Array.from(firstLine).length > 80) ? Array.from(firstLine).slice(0, 80).join("").trimEnd() + "…" : firstLine;
 	let modalContent = [
-		`<i id="modal-close" class="fa fa-times" title="${locale.general.close}" onclick="modalToggle('off');"></i>`,
+		icon('close', '', `id="modal-close" role="button" aria-label="${locale.general.close}" onclick="modalToggle('off');"`, locale.general.close),
 		'<div class="row modal-window-wrapper-top">',
 		`	<p>${locale.modal.delete_note}</p>`,
 		`	<p class="modal-note-excerpt">${escapeHtml(excerpt)}</p>`,
@@ -2403,7 +2403,7 @@ function deleteAllNotes() {
 // display delete all modal
 function deleteAllModal() {
 	let modalContent = [
-		`<i id="modal-close" class="fa fa-times" title="${locale.general.close}" onclick="modalToggle('off');"></i>`,
+		icon('close', '', `id="modal-close" role="button" aria-label="${locale.general.close}" onclick="modalToggle('off');"`, locale.general.close),
 		'<div class="row modal-window-wrapper-top">',
 		`	<p>${locale.modal.delete_all}</p>`,
 		'</div>',
@@ -2421,11 +2421,11 @@ function apiModal() {
 	let apiURL = `/json/${catalog[notepadIdLocal]["nphash"]}`;
 	let apiURLFull = `${window.location.origin}/json/${catalog[notepadIdLocal]["nphash"]}`;
 	let modalContent = [
-		`<i id="modal-close" class="fa fa-times" title="${locale.general.close}" onclick="modalToggle('off');"></i>`,
+		icon('close', '', `id="modal-close" role="button" aria-label="${locale.general.close}" onclick="modalToggle('off');"`, locale.general.close),
 		'<div class="row modal-window-wrapper-top">',
 		`	<p class="bold">${locale.modal.api.prompt}</p>`,
 		`	<p>${locale.modal.api.prompt_detail}</p>`,
-		`	<p><i class="fa fa-link"></i> <a id="api-modal-link" href="${apiURL}" target="_blank">${apiURLFull}</a></p>`,
+		`	<p>${icon('link')} <a id="api-modal-link" href="${apiURL}" target="_blank">${apiURLFull}</a></p>`,
 		'</div>',
 		'<div class="row modal-window-wrapper-bottom">',
 		`	<button type="button" class="button large" aria-label="${locale.general.close}" onclick="modalToggle('off');">${locale.general.close}</button>`,
@@ -2492,15 +2492,15 @@ function noteSort(sortorder) {
 // display sort modal
 function sortModal() {
 	let modalContent = [
-		`<i id="modal-close" class="fa fa-times" title="${locale.general.close}" onclick="modalToggle('off');"></i>`,
+		icon('close', '', `id="modal-close" role="button" aria-label="${locale.general.close}" onclick="modalToggle('off');"`, locale.general.close),
 		'<div class="row modal-window-wrapper-top">',
 		`	<p>${locale.modal.sort}</p>`,
-		`	<button type="button" class="color red button large" aria-label="${locale.notepad.sort_az}" onclick="noteSort('az');"><i class="fa fa-sort-az"></i> ${locale.notepad.sort_az}</button>`,
-		`	<button type="button" class="color orange button large" aria-label="${locale.notepad.sort_za}" onclick="noteSort('za');"><i class="fa fa-sort-za"></i> ${locale.notepad.sort_za}</button>`,
-		`	<button type="button" class="color yellow button large" aria-label="${locale.notepad.sort_color}" onclick="noteSort('color');"><i class="fa fa-palette"></i> ${locale.notepad.sort_color}</button>`,
+		`	<button type="button" class="color red button large" aria-label="${locale.notepad.sort_az}" onclick="noteSort('az');">${icon('sort-az')} ${locale.notepad.sort_az}</button>`,
+		`	<button type="button" class="color orange button large" aria-label="${locale.notepad.sort_za}" onclick="noteSort('za');">${icon('sort-za')} ${locale.notepad.sort_za}</button>`,
+		`	<button type="button" class="color yellow button large" aria-label="${locale.notepad.sort_color}" onclick="noteSort('color');">${icon('palette')} ${locale.notepad.sort_color}</button>`,
 		'	<div class="spacer0"></div>',
-		`	<button type="button" class="color cyan button large" aria-label="${locale.notepad.sort_checked}" onclick="noteSort('checked');"><i class="fa fa-checkbox-checked"></i> ${locale.notepad.sort_checked}</button>`,
-		`	<button type="button" class="color blue button large" aria-label="${locale.notepad.sort_unchecked}" onclick="noteSort('unchecked');"><i class="fa fa-checkbox-unchecked"></i> ${locale.notepad.sort_unchecked}</button>`,
+		`	<button type="button" class="color cyan button large" aria-label="${locale.notepad.sort_checked}" onclick="noteSort('checked');">${icon('box-checked')} ${locale.notepad.sort_checked}</button>`,
+		`	<button type="button" class="color blue button large" aria-label="${locale.notepad.sort_unchecked}" onclick="noteSort('unchecked');">${icon('box')} ${locale.notepad.sort_unchecked}</button>`,
 		'</div>',
 		'<div class="row modal-window-wrapper-bottom">',
 		`	<button type="button" class="button large" aria-label="${locale.general.cancel}" onclick="modalToggle('off');">${locale.general.cancel}</button>`,
@@ -2591,7 +2591,7 @@ function changeColor(domID, colorId) {
 	_ppSet(document.querySelector(`${domID} .color-selector`), colorId);
 	if (document.querySelector(`${domID} .col-4`).classList.contains('tools-disp')) {
 		document.querySelectorAll(`${domID} .tools-disp`).forEach(function(el) { el.classList.remove('tools-disp'); });
-		document.querySelectorAll(`${domID} .expand-button i`).forEach(function(el) { el.classList.toggle('fa-ellipsis-h'); el.classList.toggle('fa-ellipsis-v'); });
+		document.querySelectorAll(`${domID} .expand-button .icon`).forEach(function(el) { iconSet(el, 'dots-h'); });
 		_ppClear(document.querySelector(`${domID} .col-4 .color-selector`));
 	}
 	recordNoteChanges(notepadIdLocal, [{ idLocal: thisLocalId, kind: 'update', fields: ['color'] }]);
@@ -2666,26 +2666,26 @@ function rowBuilder(thisLocalId, thisRemoteId, thisColor, thisChecked, thisNote)
 	let thisRow = [
 		`<div id="${inputDomId}" class="note-row" data-local-id="${thisLocalId}" data-remote-id="${inputRemoteId}" data-color="${thisColor}" data-is-checked="${thisChecked}">`,
 		'	<div class="col-1">',
-		`		<button type="button" class="button circle move-up-button" aria-label="${locale.notepad.moveup}" title="${locale.notepad.moveup}"><i class="fa fa-arrow-up"></i></button>`,
-		`		<button type="button" class="button circle move-down-button" aria-label="${locale.notepad.movedown}" title="${locale.notepad.movedown}"><i class="fa fa-arrow-down"></i></button>`,
+		`		<button type="button" class="button circle move-up-button" aria-label="${locale.notepad.moveup}" title="${locale.notepad.moveup}">${icon('arrow-up')}</button>`,
+		`		<button type="button" class="button circle move-down-button" aria-label="${locale.notepad.movedown}" title="${locale.notepad.movedown}">${icon('arrow-down')}</button>`,
 		'	</div>',
 		'	<div class="col-2">',
-		`		<button type="button" class="button circle expand-button" aria-label="${locale.notepad.options}" title="${locale.notepad.options}"><i class="fa fa-ellipsis-h"></i></button>`,
+		`		<button type="button" class="button circle expand-button" aria-label="${locale.notepad.options}" title="${locale.notepad.options}">${icon('dots-h')}</button>`,
 		... desktopTools ? ['		<div class="note-tool-btns">'] : [],
-		... desktopTools ? [`			<button type="button" class="button circle sort-button" aria-label="${locale.notepad.reorder}" title="${locale.notepad.reorder}"><i class="fa fa-arrows"></i></button>`] : [],
-		... desktopTools ? [`			<button type="button" class="button circle delete-button" aria-label="${locale.general.delete}" title="${locale.general.delete}"><i class="fa fa-trash"></i></button>`] : [],
-		... desktopTools ? [`			<button type="button" class="button circle edit-button" aria-label="${locale.notepad.edit}" title="${locale.notepad.edit}"><i class="fa fa-pencil"></i></button>`] : [],
-		... desktopTools ? [`			<button type="button" class="button circle color-selector" aria-label="${locale.notepad.change_color}" title="${locale.notepad.change_color}"><i class="fa fa-palette"></i></button>`] : [],
+		... desktopTools ? [`			<button type="button" class="button circle sort-button" aria-label="${locale.notepad.reorder}" title="${locale.notepad.reorder}">${icon('move')}</button>`] : [],
+		... desktopTools ? [`			<button type="button" class="button circle delete-button" aria-label="${locale.general.delete}" title="${locale.general.delete}">${icon('trash')}</button>`] : [],
+		... desktopTools ? [`			<button type="button" class="button circle edit-button" aria-label="${locale.notepad.edit}" title="${locale.notepad.edit}">${icon('pencil')}</button>`] : [],
+		... desktopTools ? [`			<button type="button" class="button circle color-selector" aria-label="${locale.notepad.change_color}" title="${locale.notepad.change_color}">${icon('palette')}</button>`] : [],
 		... desktopTools ? ['		</div>'] : [],
 		'	</div>',
 		'	<div class="col-3">',
-		`		<button type="button" class="button empty checkbox" aria-label="${locale.notepad.check}" title="${locale.notepad.check}"><i class="fa fa-checkbox"></i></button>`,
+		`		<button type="button" class="button empty checkbox" aria-label="${locale.notepad.check}" title="${locale.notepad.check}">${icon('box')}${icon('box-checked')}</button>`,
 		'	</div>',
 		'	<div class="col-4">',
 		`		<div class="note break-word">${noteContent}</div>`,
 		`		<button type="button" class="note-more" aria-expanded="false"><span class="note-more-label">${locale.notepad.note_more} ▾</span><span class="note-less-label">${locale.notepad.note_less} ▴</span></button>`,
 		'	</div>',
-		... clipboardAccess ? [`	<button class="copy-button" aria-label="${locale.notepad.note_copy}" title="${locale.notepad.note_copy}"><i class="fa fa-copy"></i></button>`] : [],
+		... clipboardAccess ? [`	<button class="copy-button" aria-label="${locale.notepad.note_copy}" title="${locale.notepad.note_copy}">${icon('copy')}</button>`] : [],
 		'</div>'
 	].join("\n");
 	return thisRow;
@@ -2794,8 +2794,8 @@ function expandAllButtonUpdate() {
 		let _btn = document.getElementById(id);
 		if (!_btn) return;
 		_btn.classList.toggle('disabled', notes.length == 0);
-		let _icon = _btn.querySelector('.fa-expand, .fa-collapse');
-		if (_icon) { _icon.classList.toggle('fa-expand', opening); _icon.classList.toggle('fa-collapse', !opening); }
+		let _icon = _btn.querySelector('.icon-expand, .icon-collapse');
+		if (_icon) iconSet(_icon, opening ? 'expand' : 'collapse', _icon.classList.contains('icon-stack-front') ? 'icon-stack-front' : '');
 		_btn.setAttribute('aria-label', label);
 		_btn.setAttribute('title', label);
 		let _label = _btn.querySelector('.expand-all-label');
@@ -2892,7 +2892,7 @@ function errorModal(errcode, manualtext) {
 		default:          dialogTxt = locale.modal.error.catchall;      break;
 	}
 	let modalContent = [
-		`<i id="modal-close" class="fa fa-times" title="${locale.general.close}" onclick="modalToggle('off');"></i>`,
+		icon('close', '', `id="modal-close" role="button" aria-label="${locale.general.close}" onclick="modalToggle('off');"`, locale.general.close),
 		'<div class="row modal-window-wrapper-top">',
 		`	<p>${dialogTxt}</p>`,
 		'</div>',
@@ -2927,7 +2927,7 @@ function setCheckAllState() {
 // build the note tools overlay
 function toolsToggle(domID) {
 	let thisnote = document.querySelector(`${domID} .col-4`);
-	let thisbtn = document.querySelector(`${domID} .expand-button i`);
+	let thisbtn = document.querySelector(`${domID} .expand-button .icon`);
 	if (document.querySelector(`${domID} .col-4 .note-tool-btns`) !== null) {
 		_ppClear(document.querySelector(`${domID} .col-4 .note-tool-btns .color-selector`));
 		document.querySelector(`${domID} .col-4 .note-tool-btns`).remove();
@@ -2935,9 +2935,9 @@ function toolsToggle(domID) {
 	if (!thisnote.classList.contains('tools-disp')) {// if currently off
 		let toolsContent = [
 			'<div class="note-tool-btns">',
-			`	<button type="button" class="button circle color-selector" aria-label="${locale.notepad.change_color}" title="${locale.notepad.change_color}"><i class="fa fa-palette"></i></button>`,
-			`	<button type="button" class="button circle edit-button" aria-label="${locale.notepad.edit}" title="${locale.notepad.edit}"><i class="fa fa-pencil"></i></button>`,
-			`	<button type="button" class="button circle delete-button" aria-label="${locale.general.delete}" title="${locale.general.delete}"><i class="fa fa-trash"></i></button>`,
+			`	<button type="button" class="button circle color-selector" aria-label="${locale.notepad.change_color}" title="${locale.notepad.change_color}">${icon('palette')}</button>`,
+			`	<button type="button" class="button circle edit-button" aria-label="${locale.notepad.edit}" title="${locale.notepad.edit}">${icon('pencil')}</button>`,
+			`	<button type="button" class="button circle delete-button" aria-label="${locale.general.delete}" title="${locale.general.delete}">${icon('trash')}</button>`,
 			'</div>'
 		].join("\n");
 		thisnote.insertAdjacentHTML('afterbegin', toolsContent);
@@ -2952,14 +2952,13 @@ function toolsToggle(domID) {
 			btns.forEach(function(b) { b.style.willChange = ''; });
 		} });
 	}
-	thisbtn.classList.toggle('fa-ellipsis-h');
-	thisbtn.classList.toggle('fa-ellipsis-v');
+	iconSet(thisbtn, thisbtn.classList.contains('icon-dots-h') ? 'dots-v' : 'dots-h');
 }
 
 // remove all tool overlays
 function removeAllToolOverlays() {
 	document.querySelectorAll('#notepad-body .tools-disp').forEach(function(el) { el.classList.remove('tools-disp'); });
-	document.querySelectorAll('#notepad-body .expand-button i').forEach(function(el) { el.className = 'fa fa-ellipsis-h'; });
+	document.querySelectorAll('#notepad-body .expand-button .icon').forEach(function(el) { iconSet(el, 'dots-h'); });
 	document.querySelectorAll('#notepad-body .col-4 .color-selector').forEach(function(el) { _ppClear(el); });
 }
 
@@ -2978,14 +2977,14 @@ function stickyExpandToggle() {
 	let _sbe = document.getElementById('sticky-buttons-expand');
 	let grow = [{ transform: 'scale(0)' }, { transform: 'scale(1)' }];
 	if (!_sbe.classList.contains('display')) {
-		anim('#sticky-toggle .fa-ellipsis-v', [{ transform: 'rotate(0deg)' }, { transform: 'rotate(90deg)' }], { duration: speed, easing: ease.inOutSine, keep: true });
+		anim('#sticky-toggle .icon-stack-front', [{ transform: 'rotate(0deg)' }, { transform: 'rotate(90deg)' }], { duration: speed, easing: ease.inOutSine, keep: true });
 		_sbe.classList.add('display');
 		anim('#sticky-top', grow, { duration: speed, easing: ease.inOutSine, keep: true });
 		anim('#sticky-expand-all', grow, { duration: speed, delay: 100, easing: ease.inOutSine, keep: true });
 		anim('#sticky-sort', grow, { duration: speed, delay: 200, easing: ease.inOutSine, keep: true });
 		anim('#sticky-refresh', grow, { duration: speed, delay: 300, easing: ease.inOutSine, keep: true });
 	} else {
-		anim('#sticky-toggle .fa-ellipsis-v', [{ transform: 'rotate(90deg)' }, { transform: 'rotate(0deg)' }], { duration: speed, easing: ease.inOutSine, keep: true });
+		anim('#sticky-toggle .icon-stack-front', [{ transform: 'rotate(90deg)' }, { transform: 'rotate(0deg)' }], { duration: speed, easing: ease.inOutSine, keep: true });
 		anim('#sticky-buttons-expand button', [grow[1], grow[0]], { duration: speed, easing: ease.inOutSine, keep: true, onDone: function() {
 			_sbe.classList.remove('display');
 		} });
@@ -3030,7 +3029,7 @@ function noteCopyAnimation(target, action) {
 // display video modal
 function videoModal() {
 	let modalContent = [
-		`<i id="modal-close" class="fa fa-times" title="${locale.general.close}" onclick="modalToggle('off');"></i>`,
+		icon('close', '', `id="modal-close" role="button" aria-label="${locale.general.close}" onclick="modalToggle('off');"`, locale.general.close),
 		'<div class="row video-row">',
 		'	<div class="video-wrap">',
 		'		<div class="video-container">',
@@ -3058,7 +3057,7 @@ function settingsModal() {
 		return `<option value="${theme.id}"${theme.id === currentTheme ? ' selected' : ''}>${locale.themes[theme.key]}</option>`;
 	}).join('');
 	let modalContent = [
-		`<i id="modal-close" class="fa fa-times" title="${locale.general.close}" onclick="modalToggle('off');"></i>`,
+		icon('close', '', `id="modal-close" role="button" aria-label="${locale.general.close}" onclick="modalToggle('off');"`, locale.general.close),
 		'<div class="row modal-window-wrapper-top">',
 		`	<p class="bold">${locale.modal.settings.title}</p>`,
 		`	<span class="settings-section-label">${locale.modal.settings.about}</span>`,
@@ -3076,7 +3075,7 @@ function settingsModal() {
 		... isInWebApp ? [
 			`	<span class="settings-section-label">${locale.notepad.home}</span>`,
 			'	<div class="spacer10"></div>',
-			`	<button type="button" id="settings-recent-toggle" class="settings-toggle" role="switch" aria-checked="${showRecent}" onclick="settingsToggleRecent();"><i class="fa ${showRecent ? 'fa-toggle-right' : 'fa-toggle-left'}"></i><span>${locale.modal.settings.show_recent}</span></button>`,
+			`	<button type="button" id="settings-recent-toggle" class="settings-toggle" role="switch" aria-checked="${showRecent}" onclick="settingsToggleRecent();">${icon(showRecent ? 'toggle-on' : 'toggle-off')}<span>${locale.modal.settings.show_recent}</span></button>`,
 			'	<div class="spacer20"></div>'
 		] : [],
 		`	<span class="settings-section-label">${locale.modal.settings.data}</span>`,
@@ -3107,7 +3106,7 @@ function settingsToggleRecent() {
 	localStorage.setItem('_recentNotepads', showRecent ? '1' : '0');
 	let _btn = document.getElementById('settings-recent-toggle');
 	_btn.setAttribute('aria-checked', showRecent);
-	_btn.querySelector('.fa').className = `fa ${showRecent ? 'fa-toggle-right' : 'fa-toggle-left'}`;
+	iconSet(_btn.querySelector('.icon'), showRecent ? 'toggle-on' : 'toggle-off');
 	buildRecentNotepads();
 }
 
@@ -3176,7 +3175,7 @@ document.addEventListener('DOMContentLoaded', function() { _appReadyPromise.then
 	_settingsBtn.type = 'button';
 	_settingsBtn.setAttribute('aria-label', locale.header.settings);
 	_settingsBtn.setAttribute('title', locale.header.settings);
-	_settingsBtn.innerHTML = '<i class="fa fa-cog"></i>';
+	_settingsBtn.innerHTML = icon('settings');
 	_settingsBtn.addEventListener('click', function() { settingsModal(); });
 	document.getElementById('menu-button').insertAdjacentElement('beforebegin', _settingsBtn);
 	// prevent all form submits from reloading the page
@@ -3245,24 +3244,24 @@ document.addEventListener('DOMContentLoaded', function() { _appReadyPromise.then
 		'<div id="sticky-buttons-expand-group">',
 		'	<div id="sticky-buttons-expand">',
 		`		<button id="sticky-refresh" type="button" class="button transparent" aria-label="${locale.notepad.refresh}" title="${locale.notepad.refresh}" onclick="buildNotepad('refresh');">`,
-		'			<span class="fa-stack"><i class="fa fa-circle fa-stack-2x"></i><i class="fa fa-repeat fa-stack-1x fa-inverse"></i></span>',
+		'			<span class="icon-stack">' + icon('circle') + icon('redo', 'icon-stack-front') + '</span>',
 		'		</button>',
 		`		<button id="sticky-sort" type="button" class="button transparent" aria-label="${locale.notepad.sort}" title="${locale.notepad.sort}" onclick="sortModal();">`,
-		'			<span class="fa-stack"><i class="fa fa-circle fa-stack-2x"></i><i class="fa fa-sort fa-stack-1x fa-inverse"></i></span>',
+		'			<span class="icon-stack">' + icon('circle') + icon('sliders', 'icon-stack-front') + '</span>',
 		'		</button>',
 		`		<button id="sticky-expand-all" type="button" class="button transparent" aria-label="${locale.notepad.expand_all}" title="${locale.notepad.expand_all}" onclick="notesExpandAll();">`,
-		'			<span class="fa-stack"><i class="fa fa-circle fa-stack-2x"></i><i class="fa fa-expand fa-stack-1x fa-inverse"></i></span>',
+		'			<span class="icon-stack">' + icon('circle') + icon('expand', 'icon-stack-front') + '</span>',
 		'		</button>',
 		`		<button id="sticky-top" type="button" class="button transparent" aria-label="${locale.notepad.go_to_top}" title="${locale.notepad.go_to_top}">`,
-		'			<span class="fa-stack"><i class="fa fa-circle fa-stack-2x"></i><i class="fa fa-arrow-up fa-stack-1x fa-inverse"></i></span>',
+		'			<span class="icon-stack">' + icon('circle') + icon('arrow-up', 'icon-stack-front') + '</span>',
 		'		</button>',
 		'	</div>',
 		`	<button id="sticky-toggle" type="button" class="button transparent" aria-label="${locale.notepad.sticky_toggle}" title="${locale.notepad.sticky_toggle}" onclick="stickyExpandToggle();">`,
-		'		<span class="fa-stack"><i class="fa fa-circle fa-stack-2x"></i><i class="fa fa-ellipsis-v fa-stack-1x fa-inverse"></i></span>',
+		'		<span class="icon-stack">' + icon('circle') + icon('dots-v', 'icon-stack-front') + '</span>',
 		'	</button>',
 		'</div>',
 		`<button id="sticky-add" type="button" class="button transparent" aria-label="${locale.notepad.add_new}" title="${locale.notepad.add_new}" onclick="buildEdit();">`,
-		'	<span class="fa-stack"><i class="fa fa-circle fa-stack-2x"></i><i class="fa fa-plus fa-stack-1x fa-inverse"></i></span>',
+		'	<span class="icon-stack">' + icon('circle') + icon('plus', 'icon-stack-front') + '</span>',
 		'</button>'
 	].join("\n");
 	document.getElementById('sticky-buttons').innerHTML = stickyButtonContent;
@@ -3392,7 +3391,7 @@ document.addEventListener('DOMContentLoaded', function() { _appReadyPromise.then
 					},
 					() => {
 						let modalContent = [
-							`<i id="modal-close" class="fa fa-times" title="${locale.general.close}" onclick="modalToggle('off');"></i>`,
+							icon('close', '', `id="modal-close" role="button" aria-label="${locale.general.close}" onclick="modalToggle('off');"`, locale.general.close),
 							'<div class="row modal-window-wrapper-top">',
 							`	<button type="button" class="color red button large" aria-label="${locale.notepad.note_copy}" onclick="navigator.clipboard.writeText(window.noteCopyText);this.classList.remove('red');this.classList.add('green');this.textContent=locale.notepad.note_copy_success;">${locale.notepad.note_copy}</button>`,
 							'</div>'

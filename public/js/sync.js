@@ -457,7 +457,7 @@ function outboxNotify(notices) {
 		return `<li><span class="bold">${escapeHtml(r.from)}</span> &rarr; <span class="bold">${escapeHtml(r.to)}</span></li>`;
 	});
 	let modalContent = [
-		`<i id="modal-close" class="fa fa-times" title="${locale.general.close}" onclick="modalToggle('off');"></i>`,
+		icon('close', '', `id="modal-close" role="button" aria-label="${locale.general.close}" onclick="modalToggle('off');"`, locale.general.close),
 		'<div class="row modal-window-wrapper-top">',
 		`	<p class="bold">${locale.modal.sync.renamed['prompt_' + form]}</p>`,
 		`	<p class="smaller">${locale.modal.sync.renamed['detail_' + form]}</p>`,

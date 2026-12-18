@@ -110,15 +110,29 @@ function animToggle(el, cls, show, hiddenFrame, shownFrame, opts = {}) {
 	}
 }
 
+//* ICONS *//
+
+// The icon set is an inline SVG sprite in every page (src/pages/html/icons.svg). icon('trash') is the markup for one:
+// <svg class="icon icon-trash">, sized and colored like text. cls adds classes; attrs (raw attributes) and title are
+// for an icon that is itself a control (a close X), which then gets a <title> instead of being hidden from screen readers.
+function icon(name, cls, attrs, title) {
+	return `<svg class="icon icon-${name}${cls ? ' ' + cls : ''}"${attrs ? ' ' + attrs : ''}${title ? '' : ' aria-hidden="true"'}>` +
+		`${title ? '<title>' + title + '</title>' : ''}<use href="#i-${name}"></use></svg>`;
+}
+// Change which icon an existing one shows (null: none). cls: its extra classes, as in icon().
+function iconSet(el, name, cls) {
+	el.setAttribute('class', name ? `icon icon-${name}${cls ? ' ' + cls : ''}` : 'icon');
+	el.querySelector('use').setAttribute('href', name ? '#i-' + name : '');
+}
+
 //* MENU *//
 
 // toggle the menu on and off
 function toggleMenu() {
-	let menuIcon = document.querySelector('#menu-button .fa');
+	let menuIcon = document.querySelector('#menu-button .icon');
 	let menu = document.getElementById('menu');
 	let opening = !animShown(menu, 'display');
-	menuIcon.classList.toggle('fa-bars');
-	menuIcon.classList.toggle('fa-times');
+	iconSet(menuIcon, opening ? 'close' : 'menu');
 	animToggle(menu, 'display', opening, { opacity: 0, height: '0%' }, { opacity: 1, height: '100%' }, { duration: 500, easing: 'ease-out' });
 	// no-scroll body styles
 	if (opening) {

@@ -9,6 +9,7 @@ import bottomHtml from "./html/bottom.html";
 import gtmHeadHtml from "./html/gtm-head.html";
 import gtmBodyHtml from "./html/gtm-body.html";
 import logoSvg from "../../public/img/logo-homepage.svg";
+import iconsSvg from "./html/icons.svg";
 import elGR from "../../public/locales/el-GR.json";
 import enUS from "../../public/locales/en-US.json";
 import esMX from "../../public/locales/es-MX.json";
@@ -94,6 +95,7 @@ export function renderPage(template, { request, env, locale, title, desc, isApp 
 		v: APP_VERSION,
 		langs_json: phpJsonEncode(AVAILABLE_LANGS),
 		logo_svg: logoSvg,
+		icons: iconsSvg,
 		turnstile_site_key: escapeHtml(LOCAL_HOST.test(url.hostname) ? TURNSTILE_TEST_SITE_KEY : env.TURNSTILE_SITE_KEY || ""),
 	};
 	const part = (html, gtmHtml) => fill(html, {

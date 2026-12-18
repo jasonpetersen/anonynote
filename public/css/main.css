@@ -511,7 +511,7 @@ body.noscroll #header {
 
 #menu-button {
 	position: fixed;
-	top: 6px;
+	top: 10px;/* centered in the 60px header */
 	right: 20px;
 	display: flex;
 	justify-content: center;
@@ -641,10 +641,6 @@ body.noscroll #menu-button {
 	text-align: center;
 }
 
-.article h2 .fa-stack {
-	font-size: 18px;
-}
-
 .article ol {
 	line-height: 200%;
 	margin-bottom: 1.2em;
@@ -735,7 +731,7 @@ body.noscroll #menu-button {
 	align-items: center;
 }
 
-#full-container #broken-pencil .homebtn .fa-home {
+#full-container #broken-pencil .homebtn .icon-home {
 	margin-bottom: 10%;
 }
 
@@ -1336,4 +1332,59 @@ body.noscroll #menu-button {
 	background: color-mix(in oklch, var(--btn-orange) var(--dis-bg-pct), var(--dis-bg-mix));
 	color: color-mix(in oklch, var(--btn-orange) var(--dis-text-pct), var(--dis-text-mix));
 	pointer-events: none;
+}
+
+/* ICONS: an inline SVG sprite in every page (src/pages/html/icons.svg), placed with icon('name') in JavaScript.
+   Every icon is drawn centered in its box, so one rule positions them all: sized like text, colored like text. */
+
+.icon {
+	display: inline-block;
+	width: 1em;
+	height: 1em;
+	fill: currentColor;
+	vertical-align: -0.125em;
+	flex-shrink: 0;
+	overflow: visible;
+}
+
+.icon-toggle-on,
+.icon-toggle-off {
+	width: calc(29em / 24);/* the wide shapes keep their proportions: see their viewBox in icons.svg */
+}
+
+.icon-switch-on,
+.icon-switch-off {
+	width: calc(88em / 24);
+}
+
+.icon-spin {
+	animation: icon-spin 2s infinite linear;
+}
+
+@keyframes icon-spin {
+	to { transform: rotate(360deg); }
+}
+
+/* a round button: a circle with a smaller icon centered on it */
+.icon-stack {
+	position: relative;
+	display: inline-block;
+	width: 2em;
+	height: 2em;
+	vertical-align: bottom;
+}
+
+.icon-stack .icon {
+	position: absolute;
+	inset: 0;
+	margin: auto;
+}
+
+.icon-stack .icon-circle {
+	width: 2em;
+	height: 2em;
+}
+
+.icon-stack-front {
+	color: #ffffff;
 }
