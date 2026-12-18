@@ -3,6 +3,10 @@
 let _appReady; const _appReadyPromise = new Promise(function(resolve) { _appReady = resolve; });// hold document ready
 let holdReleaseCurrent = 0;// number; 0 to start, then increment upward until we hit holdReleaseTarget
 const holdReleaseTarget = 6;// how many checks are needed before we release the hold on document ready. 1) Check internet connection, 2) Google Fonts loaded, 3) CSS loaded, 4) Locale loaded, 5) Core app variables set, 6) IndexedDB initialized
+const launchSteps = ['connection', 'fonts', 'styles', 'language', 'launch-state', 'database'];// the same six, by name, for stall reports
+let launchDone = new Set();// the steps that have released their hold
+const launchStylesLimit = 5000;// milliseconds from page start; stylesheets still missing by then: offer the Reload button early
+const launchDatabaseLimit = 4000;// milliseconds; IndexedDB still not answering after this long: offer the Reload button early
 
 const speed = 400;// milliseconds; transition speed
 const timeoutInternet = 5000;// milliseconds; how long to wait before bailing on an internet connection check
@@ -315,7 +319,7 @@ function loadLocale() {
 		success: function(data) {
 			locale = data;
 			document.documentElement.setAttribute('lang', data.core.lang_code);
-			holdRelease();
+			holdRelease('language');
 		},
 		error: function() {
 			splashHandler("doa");// an app without language is unusable
@@ -416,6 +420,9 @@ function setOfflineState(userSystem, num, override) {
 // then call holdRelease() to proceed with releasing the hold on document ready
 function idbInit() {
 	let os = 'snapshot';
+	setTimeout(function() {// IndexedDB that never answers (a known Safari bug, or an upgrade blocked by another open tab): a reload fixes it
+		if (!launchDone.has('database')) launchStall('database slow');
+	}, launchDatabaseLimit);
 	let dbCheckPromise = idb.openDB(idbDB);
 	dbCheckPromise.catch(function() {
 		// IndexedDB is supported but not accessible, probably as a result of private browsing mode.
@@ -428,7 +435,7 @@ function idbInit() {
 			setOfflineState("system", 3);// without IDB support, offline mode is unavailable
 			loadLocale();// document hold release #4: load the default language code locale
 			prepLaunchState();// document hold release #5: set core app variables
-			holdRelease();// document hold release #6: no IDB to initialize, so skip it
+			holdRelease('database');// document hold release #6: no IDB to initialize, so skip it
 		}
 	});
 	dbCheckPromise.then(function(db) {
@@ -462,7 +469,7 @@ function idbInit() {
 				idbGetAll('catalog').then(function(catalogArray) {
 					if (catalogArray.length == 0) {
 						prepLaunchState();// document hold release #5: set core app variables
-						holdRelease();// document hold release #6: completed IDB initialization
+						holdRelease('database');// document hold release #6: completed IDB initialization
 					} else {
 						for (let c=0; c<catalogArray.length; c++) {
 							catalog[catalogArray[c]["npidLocal"]] = {
@@ -492,7 +499,7 @@ function idbInit() {
 								}
 								if (cycles == catalogArray.length) {
 									prepLaunchState();// document hold release #5: set core app variables
-									holdRelease();// document hold release #6: completed IDB initialization
+									holdRelease('database');// document hold release #6: completed IDB initialization
 								}
 							});
 						});
@@ -532,7 +539,7 @@ function idbInit() {
 			return tx.done;
 		}).then(function() {
 			console.log('First time visit. Core application object stores defined.');
-			holdRelease();// document hold release #6: completed IDB initialization
+			holdRelease('database');// document hold release #6: completed IDB initialization
 		});
 	}
 }
@@ -759,7 +766,8 @@ function _ppClearAll() {
 //** STARTUP **//
 
 // increment holdReleaseCurrent until it hits the target, then allow document ready
-function holdRelease() {
+function holdRelease(step) {
+	launchDone.add(step);
 	holdReleaseCurrent++;
 	if (holdReleaseCurrent >= holdReleaseTarget) {
 		_appReady();
@@ -787,13 +795,13 @@ apiFetch({
 	},
 	complete: function() {
 		if (launchWaits) {
-			holdRelease();// document hold release #1: the connection check
+			holdRelease('connection');// document hold release #1: the connection check
 			launchLocal();
 		}
 	}
 });
 if (!launchWaits) {
-	holdRelease();// document hold release #1: not waiting for the connection check
+	holdRelease('connection');// document hold release #1: not waiting for the connection check
 	launchLocal();
 }
 
@@ -825,7 +833,7 @@ function launchLocal() {
 			setOfflineState("system", 3);// without IDB support, offline mode is unavailable
 			loadLocale();// document hold release #4: load the default language code locale
 			prepLaunchState();// document hold release #5: set core app variables
-			holdRelease();// document hold release #6: no IDB to initialize, so skip it
+			holdRelease('database');// document hold release #6: no IDB to initialize, so skip it
 		} else {
 			splashHandler("doa");// without either IndexedDB or an internet connection, this app can't run
 		}
@@ -854,11 +862,15 @@ Promise.race([
 		}, 50);
 	}),
 	new Promise(function(resolve) { setTimeout(resolve, 3000); })
-]).then(function() { holdRelease(); });
+]).then(function() { holdRelease('fonts'); });
+
+setTimeout(function() {// stylesheets that never arrive keep the splash up (the app is never shown unstyled): offer a reload
+	if (!launchDone.has('styles')) launchStall('stylesheets slow');
+}, Math.max(0, launchStylesLimit - performance.now()));
 
 let cssCheck = setInterval(function(){// document hold release #3: wait for all of the app's own stylesheets
 	if (Array.from(document.querySelectorAll('link.app-css')).every(stylesheetApplied)) {
-		holdRelease();
+		holdRelease('styles');
 		clearInterval(cssCheck);
 	}
 }, 50);
@@ -872,7 +884,7 @@ function prepLaunchState() {
 			notepadIdLocal = snapshotNotepadIdLocal;
 			npScroll = snapshotScroll;
 		}
-		holdRelease();
+		holdRelease('launch-state');
 	} else if (window.location.pathname.substring(0,4) == "/np/") {
 		// scenario #2: the URL is specifying a remote DB notepad hash
 		let notepadHash = window.location.pathname.substring(4,10);
@@ -884,7 +896,7 @@ function prepLaunchState() {
 			// it's on this device: open it from here at once; buildNotepad brings it up to date from the server
 			appLoc = "notepad";
 			notepadIdLocal = onDevice;
-			holdRelease();
+			holdRelease('launch-state');
 		} else if (([0, 3].includes(offlineState)) && (internetConn)) {
 			apiFetch({
 				type: "GET",
@@ -919,7 +931,7 @@ function prepLaunchState() {
 					npLaunchFail = true;
 				},
 				complete: function() {
-					holdRelease();
+					holdRelease('launch-state');
 				}
 			});
 		} else {
@@ -936,7 +948,7 @@ function prepLaunchState() {
 				// it was not found: flag the error and bail
 				npLaunchFail = true;
 			}
-			holdRelease();
+			holdRelease('launch-state');
 		}
 	} else if (window.location.pathname.substring(0,7) == "/local/") {
 		// scenario #4: the URL is specifying a local notepad ID
@@ -949,11 +961,25 @@ function prepLaunchState() {
 			notepadIdLocal = void 0;
 			npLaunchFail = true;
 		}
-		holdRelease();
+		holdRelease('launch-state');
 	} else {
 		// scenario #5: the URL is not specifying a particular notepad; just bail
-		holdRelease();
+		holdRelease('launch-state');
 	}
+}
+
+// Launch is stuck: show the splash's Reload button (if it isn't already up) and report, once, which launch steps are
+// still waiting, so stalls on visitors' devices show up in the Worker's logs. Called by the stylesheet and database
+// limits above, by the 7.5-second timer in index.html, and when the app can't run at all ("doa"). Never launches early.
+let launchStallReported = false;
+function launchStall(reason) {
+	if (appLaunched) return;
+	let btn = document.getElementById('splash-reload-button');
+	if (btn) btn.style.visibility = 'visible';
+	if (launchStallReported) return;
+	launchStallReported = true;
+	let waiting = launchSteps.filter(function(s) { return !launchDone.has(s); }).join(',') || 'none';
+	reportClientError('launch-stall', `${reason}; waiting: ${waiting}; ${Math.round(performance.now())} ms; network: ${navigator.onLine ? 'yes' : 'no'}`);
 }
 
 // clear or otherwise modify the splash screen
@@ -966,10 +992,12 @@ function splashHandler(toggle) {
 			splashOutro();
 			break;
 		} case "doa": {
+			launchStall('cannot run');
+			if (typeof splashTimeout !== 'undefined') clearTimeout(splashTimeout);
 			splashOutroRun = null;// stop an outro that may be running
 			document.body.classList.add("noscroll");
 			const _splash = document.getElementById('splash');
-			_splash.innerHTML = "<button type='button' class='button transparent' onclick='window.location.reload();'><i class='error fa fa-warning'></i></button>";
+			_splash.innerHTML = "<button type='button' class='button transparent' onclick='window.location.reload();'><svg class='error' width='1em' height='1em' viewBox='0 0 24 24' fill='currentColor' fill-rule='evenodd' aria-hidden='true'><path d='M12 2 1 21h22L12 2zm-1 7h2v6h-2V9zm0 8h2v2h-2v-2z'/></svg></button>";
 			_splash.style.display = '';
 			_splash.style.pointerEvents = '';
 			_splash.style.backgroundColor = '';
