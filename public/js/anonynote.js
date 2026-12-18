@@ -30,7 +30,7 @@ const clipboardAccess = (typeof navigator.clipboard === 'undefined') ? false : t
 const themeRegistry = [
 	{ id: 0, key: 'light'         },
 	{ id: 1, key: 'dark'          },
-	{ id: 2, key: 'desert_sunset' },
+	{ id: 2, key: 'desert' },
 	{ id: 3, key: 'high_contrast' }
 ];// ordered list of available themes; id matches data-theme attribute and localStorage value; key maps to locale.themes[key]
 

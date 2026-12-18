@@ -7,7 +7,7 @@
 	"themes": {
 		"light": "Chiaro",
 		"dark": "Scuro",
-		"desert_sunset": "Tramonto nel deserto",
+		"desert": "Deserto",
 		"high_contrast": "Contrasto elevato"
 	},
 	"header": {
