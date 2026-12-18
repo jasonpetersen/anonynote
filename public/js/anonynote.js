@@ -299,6 +299,7 @@ function markOnline() {
 	internetConn = true;
 	document.body.setAttribute('data-internet', 1);
 	setOfflineState("system", 0);// turns off system-initiated Offline Mode; leaves the user's own choice alone
+	if (appLaunched && (appLoc == "notepad")) notepadRefreshQuietly(notepadIdLocal);// catch up on changes made elsewhere meanwhile
 }
 document.addEventListener('visibilitychange', function() {
 	if (document.visibilityState === 'visible') reconnectNow(); else reconnectStop();
@@ -612,6 +613,16 @@ function idbDefineNotepadOS(db, osNum) {
 	npOS.createIndex('synced', 'synced', {unique: false});
 }
 
+// save one notepad's catalog entry (idbCatalogUpdate saves the open one)
+function idbCatalogRecordUpdate(npid) {
+	return idb.openDB(idbDB).then(function(db) {
+		let tx = db.transaction('catalog', 'readwrite');
+		tx.objectStore('catalog').put(catalogRecord(npid));
+		db.close();
+		return tx.done;
+	});
+}
+
 // create a new IndexedDB object store for the specified local notepad ID
 function idbCreateNotepadOS(osNum) {
 	idbVersion++;
@@ -755,37 +766,73 @@ function holdRelease() {
 	}
 }
 
-// determine internet connection status
+// The connection check. Launch doesn't wait for it (since 7.2.0): the app opens from what's on the device straight away,
+// taking the device's own network report as a first answer, and the check's result is applied once it arrives
+// (connApply). On a connection that is there but barely works, this used to keep the splash up for up to 5 seconds.
+// The exception is a browser tab on the old domain, which must know where it belongs before anything opens (move.js).
+const launchWaits = (typeof waitForServer !== 'undefined') && waitForServer && !isInWebApp;
+let connResult = null;// null while the check is running; then { ok: boolean }
+let connApplyOnReady = false;
 apiFetch({
 	type: "GET",
 	dataType: "text",
 	timeout: timeoutInternet,
 	url: "/api/is-connected",
 	success: function(data, response) {
-		internetConn = true;// we are probably online
 		movePrimary = response.headers.get('X-Anonynote-Primary');// only the old domain sends this (see move.js)
+		connSettle(true);
 	},
 	error: function(xhr, status, errorThrown) {
-		internetConn = false;// we are either offline, or have a poor connection -- the latter to be treated the same as the former
+		connSettle(false);// we are either offline, or have a poor connection -- the latter to be treated the same as the former
 	},
 	complete: function() {
-		holdRelease();// document hold release #1: determine whether there is a functional internet connection
-		if (!('indexedDB' in window)) {// check for IndexedDB support
-			if (internetConn) {
-				idbSupport = false;
-				document.body.setAttribute('data-idb-support', 0);
-				setOfflineState("system", 3);// without IDB support, offline mode is unavailable
-				loadLocale();// document hold release #4: load the default language code locale
-				prepLaunchState();// document hold release #5: set core app variables
-				holdRelease();// document hold release #6: no IDB to initialize, so skip it
-			} else {
-				splashHandler("doa");// without either IndexedDB or an internet connection, this app can't run
-			}
-		} else {
-			idbInit();// initialize IndexedDB
+		if (launchWaits) {
+			holdRelease();// document hold release #1: the connection check
+			launchLocal();
 		}
 	}
 });
+if (!launchWaits) {
+	holdRelease();// document hold release #1: not waiting for the connection check
+	launchLocal();
+}
+
+function connSettle(ok) {
+	connResult = { ok: ok };
+	if (launchWaits) internetConn = ok;
+	else if (connApplyOnReady) connApply();
+}
+
+// The check's answer, once the app is running: go online or offline as it says (as the reconnect loop does).
+function connApply() {
+	if (connResult.ok) {
+		internetConn = false;// so markOnline does its work even though launch assumed a connection
+		markOnline();
+	} else if (internetConn) {
+		internetConn = false;
+		document.body.setAttribute('data-internet', 0);
+		setOfflineState("system", 1);
+		reconnectStart();
+	}
+}
+
+// Load what's on the device: language, IndexedDB, and where to launch to.
+function launchLocal() {
+	if (!('indexedDB' in window)) {// check for IndexedDB support
+		if (internetConn) {
+			idbSupport = false;
+			document.body.setAttribute('data-idb-support', 0);
+			setOfflineState("system", 3);// without IDB support, offline mode is unavailable
+			loadLocale();// document hold release #4: load the default language code locale
+			prepLaunchState();// document hold release #5: set core app variables
+			holdRelease();// document hold release #6: no IDB to initialize, so skip it
+		} else {
+			splashHandler("doa");// without either IndexedDB or an internet connection, this app can't run
+		}
+	} else {
+		idbInit();// initialize IndexedDB
+	}
+}
 
 // Stylesheets load without holding up the first paint (see index.html), so the splash shows at once. Has this one been applied?
 function stylesheetApplied(link) {
@@ -825,7 +872,16 @@ function prepLaunchState() {
 	} else if (window.location.pathname.substring(0,4) == "/np/") {
 		// scenario #2: the URL is specifying a remote DB notepad hash
 		let notepadHash = window.location.pathname.substring(4,10);
-		if (([0, 3].includes(offlineState)) && (internetConn)) {
+		let onDevice;
+		for (let k in catalog) {// match on the hash: names change, a notepad's hash never does
+			if (catalog[k]["nphash"] === notepadHash) onDevice = Number(k);
+		}
+		if ((typeof onDevice !== 'undefined') && !launchWaits) {
+			// it's on this device: open it from here at once; buildNotepad brings it up to date from the server
+			appLoc = "notepad";
+			notepadIdLocal = onDevice;
+			holdRelease();
+		} else if (([0, 3].includes(offlineState)) && (internetConn)) {
 			apiFetch({
 				type: "GET",
 				url: "/api/find-notepad-by-hash",
@@ -1335,7 +1391,12 @@ function returnToNotepad(scrPos, elem) {
 	} });
 }
 
-function buildNotepad(arg, scrPos, elem) {
+// redraw the open notepad from memory, without asking the server
+function buildNotepadFromMemory(arg) {
+	buildNotepad(arg, void 0, void 0, true);
+}
+
+function buildNotepad(arg, scrPos, elem, fromMemory) {
 	let renderFrom = function(records) {
 		let ordered = Object.keys(records).map(function(k) { return [Number(k), records[k]]; })
 			.filter(function(e) { return !e[1]["deleted"]; })
@@ -1345,6 +1406,18 @@ function buildNotepad(arg, scrPos, elem) {
 		ordered.forEach(function(e) { allNotes += rowBuilder(e[0], e[1]["idRemote"], e[1]["color"], e[1]["isChecked"], e[1]["text"]); });
 		buildNotepadRender(arg, scrPos, elem, ordered.length > 0, allNotes);
 	};
+	if (fromMemory) {
+		renderFrom(notepads[notepadIdLocal] || {});
+		return;
+	}
+	// launching into a notepad this device has notes for: show them at once, and bring them up to date from the server behind
+	if ((arg == "start") && [0, 3].includes(offlineState) && (typeof catalog[notepadIdLocal]["nphash"] !== 'undefined') &&
+		notepads[notepadIdLocal] && Object.keys(notepads[notepadIdLocal]).length) {
+		let npid = notepadIdLocal;
+		renderFrom(notepads[npid]);
+		notepadRefreshQuietly(npid);
+		return;
+	}
 	if ([0, 3].includes(offlineState) && (typeof catalog[notepadIdLocal]["nphash"] !== 'undefined')) {// if online and notepad hash is defined, MySQL query
 		apiFetch({
 			type: "GET",
@@ -1384,6 +1457,79 @@ function buildNotepad(arg, scrPos, elem) {
 	} else {// if offline, pull from IDB catalog
 		renderFrom(notepads[notepadIdLocal] || {});
 	}
+}
+
+// Load an open notepad from the server without getting in the way: no loading overlay, no error messages (the connection
+// check deals with being offline). The notes are merged and saved at once; the screen is redrawn only if something
+// changed, and only while the user isn't in the middle of something, so nothing they are doing is interrupted.
+function notepadRefreshQuietly(npid, attempt) {
+	attempt = attempt || 0;
+	if ((typeof npid === 'undefined') || !catalog[npid] || (typeof catalog[npid]["nphash"] === 'undefined') || ![0, 3].includes(offlineState)) return;
+	let shown = function() { return (appLoc == "notepad") && (notepadIdLocal == npid); };
+	let snapshot = function() {
+		let c = catalog[npid] || {}, n = notepads[npid] || {};
+		return JSON.stringify([c["npname"], c["npdesc"] || "", Object.keys(n).sort().map(function(k) { let r = n[k]; return [k, r["idRemote"], r["org"], r["color"], r["isChecked"], r["text"]]; })]);
+	};
+	let editsAtRequest = localEdits[npid] || 0;
+	apiFetch({
+		type: "GET",
+		url: "/api/build-notepad",
+		data: { nphash: catalog[npid]["nphash"] },
+		success: function(postData) {
+			if (!catalog[npid] || (postData["result"] != "success")) return;
+			// changed here while the request was out: this copy may predate a change already sent, which a merge would then
+			// take for a deletion made elsewhere. Ask again (twice at most; the next visit catches up anyway).
+			if ((localEdits[npid] || 0) !== editsAtRequest) {
+				if (attempt < 2) setTimeout(function() { notepadRefreshQuietly(npid, attempt + 1); }, 1500);
+				return;
+			}
+			if (postData["npname"] === null) {// the notepad no longer exists on the server
+				if (shown()) notepadGone(npid, "refresh");
+				return;
+			}
+			let before = snapshot();// what's on screen now (compared after merging, to redraw only if something changed)
+			let npdescCheck = ((postData["npdesc"] == "") || (postData["npdesc"] == null)) ? void 0 : postData["npdesc"];
+			if ((!hasPendingPad(npid)) && ((catalog[npid]["npname"] != postData["npname"]) || (catalog[npid]["npdesc"] != npdescCheck))) {
+				catalog[npid]["npname"] = postData["npname"];
+				catalog[npid]["npdesc"] = npdescCheck;
+				catalog[npid]["lastEdit"] = postData["lastEdit"];
+				if (idbSupport) idbCatalogRecordUpdate(npid);
+			}
+			let serverNotes = [];
+			for (let i = 0; i < postData["size"]; i++) serverNotes.push(postData[i]);
+			idbNotepadMerge(npid, serverNotes).then(function(merged) {
+				notepads[npid] = merged;
+				if (snapshot() === before) return;// the device copy was already current
+				notepadRedrawWhenIdle(npid, 0);
+			});
+		},
+		error: function() {}
+	});
+}
+
+// Is the user in the middle of something on the notepad screen that a redraw would disturb?
+function notepadBusy() {
+	let a = document.activeElement;
+	if (a && a.closest && a.closest('#notepad') && a.matches('input, textarea, [contenteditable]')) return true;// typing (quick add, name, description)
+	let qa = document.getElementById('quick-add-input');
+	if (qa && qa.value !== '') return true;
+	if (document.getElementById('modal').classList.contains('display')) return true;
+	if (document.querySelector('#notepad-body .tools-disp, #notepad-body .sortable-chosen, #np-rename-input') || _ppActiveEl) return true;
+	if (typeof touchStatus !== 'undefined') return true;
+	let sel = window.getSelection && window.getSelection();
+	if (sel && !sel.isCollapsed && sel.anchorNode && document.getElementById('notepad').contains(sel.anchorNode)) return true;// selecting text to copy
+	return false;
+}
+
+// Redraw the notepad with what's now in memory, once the user is idle (checked every second, for up to a minute; after
+// that the next visit to the notepad shows it).
+function notepadRedrawWhenIdle(npid, tries) {
+	if ((appLoc != "notepad") || (notepadIdLocal != npid) || (tries > 60)) return;
+	if (notepadBusy()) {
+		setTimeout(function() { notepadRedrawWhenIdle(npid, tries + 1); }, 1000);
+		return;
+	}
+	buildNotepadFromMemory("refresh");
 }
 
 function buildNotepadRender(arg, scrPos, elem, hasNotes, allNotes) {
@@ -2837,15 +2983,24 @@ function settingsChangeLanguage(code) {
 document.addEventListener('DOMContentLoaded', function() { _appReadyPromise.then(async function() {
 	_ppBuildPopup();// build the singleton palette picker popup
 	// now that we have the current offline state, potentially toggle it based on internet connectivity
-	if (internetConn) {
-		console.log('Internet connection detected.');
-		if (offlineState == 1) setOfflineState("system", 0);
-	} else {
-		console.log('Internet connection not detected. Turning on Offline Mode.');
+	if (launchWaits) {// the connection check has answered
+		if (internetConn) {
+			console.log('Internet connection detected.');
+			if (offlineState == 1) setOfflineState("system", 0);
+		} else {
+			console.log('Internet connection not detected. Turning on Offline Mode.');
+			setOfflineState("system", 1);
+			reconnectStart();
+		}
+	} else if (!internetConn) {// the device reports no network at all
 		setOfflineState("system", 1);
 		reconnectStart();
 	}
 	document.body.setAttribute('data-internet', (internetConn) ? 1 : 0);
+	// the connection check's answer, if it has come already; otherwise when it does
+	if (!launchWaits) {
+		if (connResult) connApply(); else connApplyOnReady = true;
+	}
 	// the site's move to its new domain: either leave for it now, or take in what the old domain handed over (see move.js)
 	if (await moveAway()) return;
 	await moveReceive();

@@ -90,8 +90,12 @@ function catalogRecord(npid) {
 	return { npidLocal: Number(npid), npname: c.npname, nphash: c.nphash, npdesc: c.npdesc, lastEdit: c.lastEdit, lastOpen: c.lastOpen, cid: c.cid };
 }
 
+// How many changes each notepad has had in this tab: a server copy requested before the latest change is out of date.
+let localEdits = {};
+
 // One IndexedDB transaction: note puts/deletes, the catalog entry, and the merged outbox entries.
 async function outboxCommit(npid, puts, dels, markers, withCatalog) {
+	localEdits[npid] = (localEdits[npid] || 0) + 1;
 	if (!idbSupport) {// no IndexedDB: the outbox lives in memory only
 		markers.forEach(function(m) { outbox.set(m.key, mergeMarker(outbox.get(m.key), m)); });
 		return;

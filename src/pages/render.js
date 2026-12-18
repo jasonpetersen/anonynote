@@ -89,6 +89,8 @@ export function renderPage(template, { request, env, locale, title, desc, isApp 
 		canonical: escapeHtml(origin + url.pathname),
 		origin,
 		move: moveScript(url, env, isApp),
+		// a browser tab on the old domain waits for the server before launching: it may be about to move (public/js/move.js)
+		wait_for_server: String(Boolean(env.LEGACY_ORIGIN) && url.origin === env.LEGACY_ORIGIN),
 		v: APP_VERSION,
 		langs_json: phpJsonEncode(AVAILABLE_LANGS),
 		logo_svg: logoSvg,
