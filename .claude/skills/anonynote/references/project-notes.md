@@ -38,7 +38,7 @@ Knowledge that isn't in the repo, or is easy to miss. Read before changing code.
 
 - **Two domains since 7.2.0.** `anonynote.app` is primary; `anonynote.org` runs the same Worker and must keep doing so, because installed apps can't change domain: redirecting its `/sw.php`, `/api/*` or pages would strand them. Browser tabs move through `public/js/move.js`, switched by `MOVE` in `wrangler.jsonc` (the old domain's `/api/is-connected` then sends `X-Anonynote-Primary`). Never make the app page's HTML depend on the switch: service workers cache it. The transfer travels in the URL fragment, accepted only with an `anonynote.org` referrer.
 
-- **The splash screen is fully inlined** in `src/pages/html/index.html` so it never waits for anything, web fonts included: its Reload button is Arial on purpose (pinned with `#splash .button`, or `main.css` would change it). Don't "fix" it to match the app.
+- **The splash screen is fully inlined** in `src/pages/html/index.html` so it never waits for anything, web fonts included: its Reload button is Arial on purpose (pinned with `#splash .button`, or `main.css` would change it). Don't "fix" it to match the app. Its exit (7.2.0) is `splashOutro()` in anonynote.js: a canvas eraser over `SPLASH_ERASE_MS`, a 200 ms fade under Reduce Motion; the spinner fades in at 0.5 s by inline CSS and is held until 1 s once shown.
 
 ## Known browser issues
 - **iOS WebKit bug 290389:** a scale animation on an element with `overflow: hidden` may not paint. The fix (in the

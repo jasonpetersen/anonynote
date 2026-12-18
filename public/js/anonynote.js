@@ -962,19 +962,121 @@ function splashHandler(toggle) {
 		case "clear":
 			outboxKick();// deliver anything left in the outbox from an earlier session
 			document.body.classList.remove("noscroll"); {
-			const _splash = document.getElementById('splash');
-			_splash.innerHTML = '';
-			_splash.style.display = 'none';
 			appLaunched = true;
+			splashOutro();
 			break;
 		} case "doa": {
+			splashOutroRun = null;// stop an outro that may be running
 			document.body.classList.add("noscroll");
 			const _splash = document.getElementById('splash');
 			_splash.innerHTML = "<button type='button' class='button transparent' onclick='window.location.reload();'><i class='error fa fa-warning'></i></button>";
 			_splash.style.display = '';
+			_splash.style.pointerEvents = '';
+			_splash.style.backgroundColor = '';
 			break;
 		}
 	}
+}
+
+// The splash screen's exit: an eraser rubbing out the blue in streaky back-and-forth sweeps, top to bottom, over a second.
+// The app underneath takes taps from the first moment. With Reduce Motion on, a short fade instead.
+// The spinner only appears after half a second (inline CSS in index.html); once it has, it stays at least half a second,
+// so it can never flash. Before 7.2.0 the splash simply vanished, which on a fast launch was a distracting blink.
+const SPLASH_ERASE_MS = 1000;
+const SPLASH_BLUE = '#0099cc';// the splash's background, from the inline CSS in index.html
+let splashOutroRun = null;
+function splashOutro() {
+	const _splash = document.getElementById('splash');
+	if (splashOutroRun || _splash.style.display === 'none') return;// already leaving, or gone
+	const run = splashOutroRun = {};
+	if (typeof splashTimeout !== 'undefined') clearTimeout(splashTimeout);// the inline Reload-button timer (index.html)
+	_splash.style.pointerEvents = 'none';// the app is usable while the splash leaves
+	const finish = function() {
+		if (splashOutroRun !== run) return;
+		splashOutroRun = null;
+		_splash.innerHTML = '';
+		_splash.style.display = 'none';
+		_splash.style.backgroundColor = '';
+		_splash.style.opacity = '';
+	};
+	// spinner shown at 0.5 s (from the start of the page): keep it until 1 s
+	const sinceStart = performance.now();
+	const hold = (sinceStart > 500 && sinceStart < 1000) ? 1000 - sinceStart : 0;
+	setTimeout(function() {
+		if (splashOutroRun !== run) return;
+		_splash.querySelectorAll('.loading-circle, #splash-reload-button').forEach(function(el) { el.style.visibility = 'hidden'; });
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !document.createElement('canvas').getContext) {
+			anim(_splash, [{ opacity: 1 }, { opacity: 0 }], { duration: 200, onDone: finish });
+			return;
+		}
+		splashErase(_splash, run, finish);
+	}, hold);
+}
+
+// Paint the blue onto a canvas, then rub it out with an eraser-shaped brush along a zigzag path.
+function splashErase(_splash, run, finish) {
+	const W = window.innerWidth, H = window.innerHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
+	const cv = document.createElement('canvas');
+	cv.width = Math.ceil(W * dpr); cv.height = Math.ceil(H * dpr);
+	const ctx = cv.getContext('2d');
+	ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+	ctx.fillStyle = SPLASH_BLUE;
+	ctx.fillRect(0, 0, W, H);
+	_splash.appendChild(cv);
+	_splash.style.backgroundColor = 'transparent';// the canvas is the blue now
+	const E = Math.max(80, Math.min(W, H) * 0.3);// the eraser's width on screen
+	// the eraser's footprint: a soft-edged band whose strength wanders across its width, so each pass leaves streaks
+	// along its direction of travel, as rubber that doesn't press evenly does; overlapping passes finish the job
+	const brush = document.createElement('canvas');
+	brush.width = Math.ceil(E * 0.3 * dpr); brush.height = Math.ceil(E * dpr);
+	const bctx = brush.getContext('2d');
+	let n = Math.random();
+	for (let y = 0; y < brush.height; y++) {
+		n = Math.min(1, Math.max(0, n + (Math.random() - 0.5) * 0.35 / dpr));
+		const edge = Math.min(1, Math.min(y, brush.height - 1 - y) / (brush.height * 0.12));
+		bctx.fillStyle = `rgba(0,0,0,${(0.06 + 0.22 * n) * edge})`;
+		bctx.fillRect(0, y, brush.width, 1);
+	}
+	// the path: long, slightly slanted sweeps, back and forth, from top to bottom
+	const gap = E * 0.62, passes = Math.ceil((H + E) / gap) + 1, pts = [];
+	for (let i = 0; i < passes; i++) {
+		const y = -E * 0.3 + i * gap;
+		pts.push((i % 2) ? [W + E * 0.5, y + gap * 0.35] : [-E * 0.5, y]);
+	}
+	const lens = [0];
+	for (let i = 1; i < pts.length; i++) lens.push(lens[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+	const total = lens[lens.length - 1];
+	let seg = 1;
+	const pointAt = function(d) {
+		while (seg < lens.length - 1 && lens[seg] < d) seg++;
+		const t = (d - lens[seg - 1]) / ((lens[seg] - lens[seg - 1]) || 1), a = pts[seg - 1], b = pts[seg];
+		return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(b[1] - a[1], b[0] - a[0])];
+	};
+	const easeInOut = function(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; };
+	const SWEEP = 0.85;// share of the time spent sweeping; in the rest, whatever the strokes missed fades out
+	const STEP = 2.5;// pixels between stamps of the eraser
+	const wobble = Math.random() * 10;
+	let done = 0, start = null;
+	ctx.globalCompositeOperation = 'destination-out';
+	const frame = function(now) {
+		if (splashOutroRun !== run) return;
+		if (start === null) start = now;
+		const t = Math.min(1, (now - start) / SPLASH_ERASE_MS);
+		const target = easeInOut(Math.min(1, t / SWEEP)) * total;
+		for (let d = done; d <= target; d += STEP) {
+			const p = pointAt(d);
+			const jitter = Math.sin(d / 37 + wobble) * E * 0.06;// a hand isn't steady
+			ctx.save();
+			ctx.translate(p[0] - Math.sin(p[2]) * jitter, p[1] + Math.cos(p[2]) * jitter);
+			ctx.rotate(p[2]);
+			ctx.drawImage(brush, -E * 0.15, -E / 2, E * 0.3, E);
+			ctx.restore();
+			done = d + STEP;
+		}
+		if (t > SWEEP) cv.style.opacity = 1 - (t - SWEEP) / (1 - SWEEP);
+		if (t < 1) requestAnimationFrame(frame); else finish();
+	};
+	requestAnimationFrame(frame);
 }
 
 //** STATUS & INDICATORS **//
