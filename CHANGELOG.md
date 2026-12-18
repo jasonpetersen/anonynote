@@ -5,6 +5,9 @@ Anonynote's release history, newest first. Versions from 5.0.15 onward are in th
 ## Version 7
 The server side was rewritten for a move from traditional hosting to Cloudflare: PHP was replaced with JavaScript running on Cloudflare Workers, and MySQL with SQLite (Cloudflare D1). Syncing between device and server was rebuilt so that no change is lost.
 
+### 7.2.1 (unreleased)
+- Opening a notepad puts the keyboard focus on the notepad itself, and at launch the app holds it there until you first click, tap or type. Something outside the app (seen in one Chrome profile, on one notepad) was placing the text cursor in the notepad description at launch; the app now decides where focus goes instead of leaving it to chance.
+
 ### 7.2.0 (2026-12-17)
 - **New address: anonynote.app.** Every notepad is at the same path on the new domain, and links to anonynote.org keep working.
 - Browser visitors to anonynote.org are taken to the same page on anonynote.app. Unsent edits are delivered first, and the list of notepads opened on the device and the settings come along. Nothing is deleted on the old domain. Anyone offline, in Offline Mode or with edits that can't be sent yet stays where they are until a later visit.

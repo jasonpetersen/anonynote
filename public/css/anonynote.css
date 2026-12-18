@@ -2415,3 +2415,8 @@ body[data-theme="3"] #note-text {
 	vertical-align: middle;
 	height: 46px;/* the height its text line gave it */
 }
+
+/* focus management (focusView): the notepad container takes the focus when shown; it's not a control, so no outline */
+#notepad:focus {
+	outline: none;
+}

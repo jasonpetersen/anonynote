@@ -985,6 +985,30 @@ function launchStall(reason) {
 	reportClientError('launch-stall', `${reason}; waiting: ${waiting}; ${Math.round(performance.now())} ms; network: ${navigator.onLine ? 'yes' : 'no'}`);
 }
 
+// focus management: a view the app shows claims the focus itself, on a container that's focusable from code only
+// (tabindex -1: no outline, no keyboard on phones), so nothing else decides where it lands. Without this, something
+// outside the app (seen in one Chrome profile, on one notepad) put the caret in the notepad description at launch.
+function focusView(el) {
+	if (!el) return;
+	if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+	el.focus({ preventScroll: true });
+}
+
+// at launch, hold that focus until the user first interacts: focus that lands in a text field before any click, tap or
+// key didn't come from the user, so it goes back to the view. The guard removes itself at the first interaction.
+function focusGuardUntilInteraction(el) {
+	let release = function() {
+		document.removeEventListener('focusin', onFocus, true);
+		['pointerdown', 'keydown', 'touchstart'].forEach(function(t) { document.removeEventListener(t, release, true); });
+	};
+	let onFocus = function(e) {
+		// after this focus event has run its course, so the field's own focus and blur handlers run in order
+		if (e.target.matches && e.target.matches('input, textarea, [contenteditable]')) setTimeout(function() { focusView(el); }, 0);
+	};
+	document.addEventListener('focusin', onFocus, true);
+	['pointerdown', 'keydown', 'touchstart'].forEach(function(t) { document.addEventListener(t, release, true); });
+}
+
 // clear or otherwise modify the splash screen
 function splashHandler(toggle) {
 	switch (toggle) {
@@ -1776,6 +1800,8 @@ function buildNotepadRender(arg, scrPos, elem, hasNotes, allNotes) {
 			document.getElementById('notepad').classList.add('active-loc');
 			stickyButtonsToggle("show");
 			splashHandler("clear");
+			focusView(document.getElementById('notepad'));
+			focusGuardUntilInteraction(document.getElementById('notepad'));
 			if (typeof scrPos !== 'undefined') window.scrollTo(0, scrPos);
 			updateState("notepad", "replace");
 			catalog[notepadIdLocal]["lastOpen"] = getUnixTimestamp();
@@ -1793,6 +1819,7 @@ function buildNotepadRender(arg, scrPos, elem, hasNotes, allNotes) {
 				_activeLoc.innerHTML = ''; _activeLoc.classList.remove('active-loc'); _activeLoc.removeAttribute('style');
 			}
 			document.getElementById('notepad').classList.add('active-loc');
+			focusView(document.getElementById('notepad'));
 			stickyButtonsToggle("show");
 			updateState("notepad", "jump");
 			catalog[notepadIdLocal]["lastOpen"] = getUnixTimestamp();
@@ -1808,7 +1835,7 @@ function buildNotepadRender(arg, scrPos, elem, hasNotes, allNotes) {
 				{ opacity: 0, transform: 'translateX(-50%)' }
 			], { duration: speed, easing: ease.inOutQuad, onDone: function() {
 				document.getElementById('home').classList.remove('active-loc'); document.getElementById('home').removeAttribute('style');
-				document.getElementById('notepad').classList.add('active-loc');
+				document.getElementById('notepad').classList.add('active-loc'); focusView(document.getElementById('notepad'));
 				window.scrollTo(0, 0);
 				stickyButtonsToggle("show");
 				updateState("notepad", "push");
