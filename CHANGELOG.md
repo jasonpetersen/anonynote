@@ -5,7 +5,7 @@ Anonynote's release history, newest first. Versions from 5.0.15 onward are in th
 ## Version 7
 The server side was rewritten for a move from traditional hosting to Cloudflare: PHP was replaced with JavaScript running on Cloudflare Workers, and MySQL with SQLite (Cloudflare D1). Syncing between device and server was rebuilt so that no change is lost.
 
-### 7.2.1 (unreleased)
+### 7.2.1 (2026-12-17)
 - Opening a notepad puts the keyboard focus on the notepad itself, and at launch the app holds it there until you first click, tap or type. Something outside the app (seen in one Chrome profile, on one notepad) was placing the text cursor in the notepad description at launch; the app now decides where focus goes instead of leaving it to chance.
 
 ### 7.2.0 (2026-12-17)
