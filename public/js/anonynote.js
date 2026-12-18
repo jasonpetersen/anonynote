@@ -3228,19 +3228,17 @@ document.addEventListener('DOMContentLoaded', function() { _appReadyPromise.then
 	dispStickyExpand();
 	window.addEventListener('scroll', throttle(dispStickyExpand, 500));
 	window.addEventListener('resize', debounce(dispStickyExpand, 500));
-	// if the browser window resizes from mobile to desktop size or vice versa, build/destroy buttons accordingly
-	let winWidth = window.innerWidth;
-	window.addEventListener('resize', throttle(function() {
-		if (document.getElementById('notepad').classList.contains('active-loc') && document.getElementById('notepad-table') !== null) {
-			if ((winWidth >= desktopWidth) && (window.innerWidth < desktopWidth)) {// desktop --> mobile
-				_ppClear(document.querySelector('#notepad-body .col-2 .note-tool-btns .color-selector'));
-				document.querySelectorAll('#notepad-body .col-2 .note-tool-btns').forEach(function(el) { el.remove(); });
-			} else if ((winWidth < desktopWidth) && (window.innerWidth >= desktopWidth)) {// mobile --> desktop
-				buildNotepad("refresh");// refresh the notepad so's to re-run row builder and re-create those missing tools buttons
-			}
+	// when the window crosses from mobile to desktop size or back, build/destroy the row tool buttons accordingly
+	// (the browser calls this once, at the crossing, not on every resize)
+	window.matchMedia(`(min-width: ${desktopWidth}px)`).addEventListener('change', function(e) {
+		if (!document.getElementById('notepad').classList.contains('active-loc') || document.getElementById('notepad-table') === null) return;
+		if (e.matches) {// mobile --> desktop
+			buildNotepad("refresh");// refresh the notepad so's to re-run row builder and re-create those missing tools buttons
+		} else {// desktop --> mobile
+			_ppClear(document.querySelector('#notepad-body .col-2 .note-tool-btns .color-selector'));
+			document.querySelectorAll('#notepad-body .col-2 .note-tool-btns').forEach(function(el) { el.remove(); });
 		}
-		winWidth = window.innerWidth;
-	}, 500));
+	});
 	// populate sticky button content
 	let stickyButtonContent = [
 		'<div id="sticky-buttons-expand-group">',
