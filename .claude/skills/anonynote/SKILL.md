@@ -41,6 +41,7 @@ production is running something that isn't in the repo.
 - Make changes in the repo folder; run `python3 tools/worker_tests.py` for anything touching the Worker or API.
 - Test in the browser against `npm run dev` (http://localhost:8787). Don't ask the user to test on their devices;
   test in Chrome and use judgement.
+- Never leave a dev server behind. Before starting one, check port 8787 (`lsof -nP -iTCP:8787 -sTCP:LISTEN`) and reuse an Anonynote server that is already running. Before finishing, stop every server you started and confirm its port is free; leave ones you didn't start alone, but tell the user about them.
 - Releasing (anything users will get): follow `references/release.md` exactly.
 
 ## 3. Standing rules
